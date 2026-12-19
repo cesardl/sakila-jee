@@ -17,20 +17,21 @@ Authorization: Bearer {{auth_token}}
 > {%
     // IntelliJ returns response.body parsed on some versions and raw on others.
     var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
-    client.test("200 JSON", function () {
+    client.test("200 HAL", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
-        client.assert(response.contentType.mimeType === "application/json", "expected JSON");
+        client.assert(response.contentType.mimeType === "application/hal+json", "expected HAL");
     });
 
     client.test("page is honoured", function () {
-        client.assert(body.content.length === 2,
-            "expected 2 rows, got " + body.content.length);
-        client.assert(body.totalElements >= 200,
-            "expected the full sakila dump (200+ actors), got " + body.totalElements);
+        client.assert(body._embedded.actors.length === 2,
+            "expected 2 rows, got " + body._embedded.actors.length);
+        client.assert(body._links.next !== undefined, "no next link on the first page");
+        client.assert(body.page.totalElements >= 200,
+            "expected the full sakila dump (200+ actors), got " + body.page.totalElements);
     });
 
     client.test("actor 1 is PENELOPE GUINESS", function () {
-        var first = body.content[0];
+        var first = body._embedded.actors[0];
         client.assert(first.actorId === 1 && first.firstName === "PENELOPE" && first.lastName === "GUINESS",
             "unexpected first row: " + JSON.stringify(first));
     });
@@ -46,6 +47,7 @@ Authorization: Bearer {{auth_token}}
     client.test("200 with actor 1", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
         client.assert(body.actorId === 1, "wrong actor returned");
+        client.assert(body._links.films.href.endsWith("/actors/1/films"), "no link to the actor films");
     });
 %}
 

@@ -38,14 +38,28 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     public void readActors() throws Exception {
         mockMvc.perform(get("/actors?size=2"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.content", hasSize(2)))
-                .andExpect(jsonPath("$.content[0].actorId", is(1)))
-                .andExpect(jsonPath("$.content[0].firstName", is("PENELOPE")))
-                .andExpect(jsonPath("$.content[0].lastName", is("GUINESS")))
-                .andExpect(jsonPath("$.content[1].actorId", is(2)))
-                .andExpect(jsonPath("$.content[1].firstName", is("NICK")))
-                .andExpect(jsonPath("$.content[1].lastName", is("WAHLBERG")));
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
+                .andExpect(jsonPath("$._embedded.actors", hasSize(2)))
+                .andExpect(jsonPath("$._embedded.actors[0].actorId", is(1)))
+                .andExpect(jsonPath("$._embedded.actors[0].firstName", is("PENELOPE")))
+                .andExpect(jsonPath("$._embedded.actors[0].lastName", is("GUINESS")))
+                .andExpect(jsonPath("$._embedded.actors[1].actorId", is(2)))
+                .andExpect(jsonPath("$._embedded.actors[1].firstName", is("NICK")))
+                .andExpect(jsonPath("$._embedded.actors[1].lastName", is("WAHLBERG")))
+                .andExpect(jsonPath("$._embedded.actors[0]._links.self.href", endsWith("/actors/1")))
+                .andExpect(jsonPath("$.page.size", is(2)))
+                .andExpect(jsonPath("$._links.next.href", containsString("page=1&size=2")));
+    }
+
+    @Test
+    public void readActor() throws Exception {
+        mockMvc.perform(get("/actors/1"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
+                .andExpect(jsonPath("$.firstName", is("PENELOPE")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/actors/1")))
+                .andExpect(jsonPath("$._links.actors.href", endsWith("/actors")))
+                .andExpect(jsonPath("$._links.films.href", endsWith("/actors/1/films")));
     }
 
     @Test
@@ -71,6 +85,8 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
                         .content(mapper.writeValueAsString(payload)))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
+                .andExpect(jsonPath("$.actorId", notNullValue()))
+                .andExpect(jsonPath("$._links.self.href", matchesPattern(".*/actors/\\d+")))
                 .andReturn().getResponse().getHeader("Location");
 
         this.mockMvc.perform(get(location))
@@ -153,6 +169,7 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
                         .content("{\"firstName\":\"PATCHED\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName", is("PATCHED")))
+                .andExpect(jsonPath("$._links.self.href", is(location)))
                 .andExpect(jsonPath("$.lastName", is("SUBJECT")));
 
         this.mockMvc.perform(get(location))

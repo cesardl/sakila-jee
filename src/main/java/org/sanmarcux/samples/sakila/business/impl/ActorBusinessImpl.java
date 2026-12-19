@@ -2,6 +2,7 @@ package org.sanmarcux.samples.sakila.business.impl;
 
 import org.modelmapper.ModelMapper;
 import org.sanmarcux.samples.sakila.business.ActorBusiness;
+import org.sanmarcux.samples.sakila.business.ActorModelAssembler;
 import org.sanmarcux.samples.sakila.business.FilmModelAssembler;
 import org.sanmarcux.samples.sakila.dao.ActorRepository;
 import org.sanmarcux.samples.sakila.dao.FilmActorRepository;
@@ -13,14 +14,12 @@ import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.sanmarcux.samples.sakila.exceptions.ActorNotFoundException;
 import org.sanmarcux.samples.sakila.exceptions.OperationNotAllowedException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.PagedModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.stream.Collectors;
 
 /**
  * Created on 21/04/2018.
@@ -32,7 +31,9 @@ public class ActorBusinessImpl implements ActorBusiness {
 
     private final ActorRepository actorRepository;
     private final FilmActorRepository filmActorRepository;
+    private final ActorModelAssembler assembler;
     private final FilmModelAssembler filmAssembler;
+    private final PagedResourcesAssembler<Actor> pagedAssembler;
     private final ModelMapper modelMapper;
 
     // public, not private: @Transactional on modify() makes Spring CGLIB-proxy this class,
@@ -40,39 +41,35 @@ public class ActorBusinessImpl implements ActorBusiness {
     @Autowired
     public ActorBusinessImpl(ActorRepository actorRepository,
                               FilmActorRepository filmActorRepository,
+                              ActorModelAssembler assembler,
                               FilmModelAssembler filmAssembler,
+                              PagedResourcesAssembler<Actor> pagedAssembler,
                               ModelMapper modelMapper) {
         this.actorRepository = actorRepository;
         this.filmActorRepository = filmActorRepository;
+        this.assembler = assembler;
         this.filmAssembler = filmAssembler;
+        this.pagedAssembler = pagedAssembler;
         this.modelMapper = modelMapper;
     }
 
     @Override
-    public Page<ActorDTO> list(final Pageable pageable) {
-        Page<Actor> actors = actorRepository.findAll(pageable);
-
-        return new PageImpl<>(
-                actors.stream()
-                        .map(actor -> modelMapper.map(actor, ActorDTO.class))
-                        .collect(Collectors.toList()),
-                actors.getPageable(), actors.getTotalElements());
+    public PagedModel<EntityModel<ActorDTO>> list(final Pageable pageable) {
+        return pagedAssembler.toModel(actorRepository.findAll(pageable), this::toModel);
     }
 
     @Override
-    public ActorDTO create(final ActorDTO payload) {
+    public EntityModel<ActorDTO> create(final ActorDTO payload) {
         if (payload.getActorId() != null) {
             throw new OperationNotAllowedException();
         }
 
-        return modelMapper.map(
-                actorRepository.save(
-                        modelMapper.map(payload, Actor.class)), ActorDTO.class);
+        return toModel(actorRepository.save(modelMapper.map(payload, Actor.class)));
     }
 
     @Transactional
     @Override
-    public ActorDTO modify(final Integer actorId, final ActorDTO payload) {
+    public EntityModel<ActorDTO> modify(final Integer actorId, final ActorDTO payload) {
         // An id in the body that disagrees with the URL is a client mistake, not something
         // to silently discard. create() already rejects a client-supplied id; the two write
         // paths should not disagree about that.
@@ -90,13 +87,13 @@ public class ActorBusinessImpl implements ActorBusiness {
         modelMapper.map(payload, actor);
         actor.setActorId(actorId);
 
-        return modelMapper.map(actorRepository.save(actor), ActorDTO.class);
+        return toModel(actorRepository.save(actor));
     }
 
     @Override
-    public ActorDTO get(final Integer actorId) {
+    public EntityModel<ActorDTO> get(final Integer actorId) {
         return actorRepository.findById(actorId)
-                .map(actor -> modelMapper.map(actor, ActorDTO.class))
+                .map(this::toModel)
                 .orElseThrow(() -> new ActorNotFoundException(actorId));
     }
 
@@ -123,5 +120,9 @@ public class ActorBusinessImpl implements ActorBusiness {
     @Override
     public void deleteFilm(final Integer actorId, final Integer filmId) {
         filmActorRepository.deleteById(new FilmActorId(actorId, filmId));
+    }
+
+    private EntityModel<ActorDTO> toModel(final Actor actor) {
+        return assembler.toModel(modelMapper.map(actor, ActorDTO.class));
     }
 }

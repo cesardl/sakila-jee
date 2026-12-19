@@ -2,9 +2,9 @@ package org.sanmarcux.samples.sakila.business;
 
 import org.sanmarcux.samples.sakila.dto.ActorDTO;
 import org.sanmarcux.samples.sakila.dto.FilmDTO;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.PagedModel;
 
 /**
  * Created on 21/04/2018.
@@ -13,13 +13,13 @@ import org.springframework.hateoas.EntityModel;
  */
 public interface ActorBusiness {
 
-    Page<ActorDTO> list(Pageable pageable);
+    PagedModel<EntityModel<ActorDTO>> list(Pageable pageable);
 
-    ActorDTO create(ActorDTO payload);
+    EntityModel<ActorDTO> create(ActorDTO payload);
 
-    ActorDTO modify(Integer actorId, ActorDTO payload);
+    EntityModel<ActorDTO> modify(Integer actorId, ActorDTO payload);
 
-    ActorDTO get(Integer actorId);
+    EntityModel<ActorDTO> get(Integer actorId);
 
     void delete(Integer actorId);
 

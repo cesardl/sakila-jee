@@ -1,12 +1,14 @@
 package org.sanmarcux.samples.sakila.dto;
 
 import jakarta.validation.constraints.NotNull;
+import org.springframework.hateoas.server.core.Relation;
 
 /**
  * Created on 21/04/2018.
  *
  * @author Cesardl
  */
+@Relation(collectionRelation = "actors", itemRelation = "actor")
 public class ActorDTO {
 
     private Integer actorId;

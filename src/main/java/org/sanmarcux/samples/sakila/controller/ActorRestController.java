@@ -8,15 +8,14 @@ import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.SortDefault;
 import org.springframework.hateoas.CollectionModel;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
-import java.net.URI;
 
 /**
  * Created on 21/04/2018.
@@ -44,16 +43,10 @@ public class ActorRestController {
      * @return actors
      */
     @GetMapping
-    @ResponseBody
-    public ResponseEntity<Page<ActorDTO>> listActors(final Pageable pageable) {
+    public PagedModel<EntityModel<ActorDTO>> listActors(@SortDefault("actorId") final Pageable pageable) {
         LOG.info("Invoking Rest Service listActors");
 
-        Page<ActorDTO> actors = actorBusiness.list(pageable);
-
-        if (actors.hasContent()) {
-            return ResponseEntity.ok().body(actors);
-        }
-        return ResponseEntity.noContent().build();
+        return actorBusiness.list(pageable);
     }
 
     /**
@@ -63,16 +56,14 @@ public class ActorRestController {
      * @return a created actor
      */
     @PostMapping
-    public ResponseEntity<?> createActor(@Valid @RequestBody final ActorDTO payload) {
+    public ResponseEntity<EntityModel<ActorDTO>> createActor(@Valid @RequestBody final ActorDTO payload) {
         LOG.info("Invoking Rest Service createActor");
 
-        ActorDTO result = actorBusiness.create(payload);
+        EntityModel<ActorDTO> actor = actorBusiness.create(payload);
 
-        URI location = ServletUriComponentsBuilder
-                .fromCurrentRequest().path("/{actorId}")
-                .buildAndExpand(result.getActorId()).toUri();
-
-        return ResponseEntity.created(location).build();
+        return ResponseEntity
+                .created(actor.getRequiredLink(IanaLinkRelations.SELF).toUri())
+                .body(actor);
     }
 
     /**
@@ -82,8 +73,7 @@ public class ActorRestController {
      * @return an actor
      */
     @GetMapping("/{actorId}")
-    @ResponseBody
-    public ActorDTO getActor(@PathVariable Integer actorId) {
+    public EntityModel<ActorDTO> getActor(@PathVariable Integer actorId) {
         LOG.info("Invoking Rest Service getActor");
         return actorBusiness.get(actorId);
     }
@@ -96,7 +86,7 @@ public class ActorRestController {
      * @return a modified actor
      */
     @PatchMapping("/{actorId}")
-    public ActorDTO modifyActor(@PathVariable final Integer actorId, @RequestBody final ActorDTO payload) {
+    public EntityModel<ActorDTO> modifyActor(@PathVariable final Integer actorId, @RequestBody final ActorDTO payload) {
         LOG.info("Invoking Rest Service modifyActor");
         return actorBusiness.modify(actorId, payload);
     }
