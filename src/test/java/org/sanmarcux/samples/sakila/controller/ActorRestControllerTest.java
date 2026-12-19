@@ -8,13 +8,13 @@ import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -85,13 +85,15 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     public void readSingleFilm() throws Exception {
         mockMvc.perform(get("/actors/1/films/1"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.filmId", is(1)))
                 .andExpect(jsonPath("$.title", is("ACADEMY DINOSAUR")))
                 .andExpect(jsonPath("$.releaseYear", is(2006)))
                 // language was silently null here until the Film -> FilmDTO post-converter
                 // was added; only the paged /films endpoint populated it.
-                .andExpect(jsonPath("$.language.name", is("English")));
+                .andExpect(jsonPath("$.language.name", is("English")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/films/1")))
+                .andExpect(jsonPath("$._links.self.href", not(containsString("/actors/"))));
     }
 
     @Test
@@ -104,9 +106,17 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     public void readFilms() throws Exception {
         mockMvc.perform(get("/actors/" + actorId + "/films"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$", hasSize(24)))
-                .andExpect(jsonPath("$[0].language.name", is("English")));
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
+                .andExpect(jsonPath("$._embedded.films", hasSize(24)))
+                .andExpect(jsonPath("$._embedded.films[0].language.name", is("English")))
+                .andExpect(jsonPath("$._embedded.films[0]._links.self.href", containsString("/films/")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/actors/" + actorId + "/films")))
+                .andExpect(jsonPath("$._links.actor.href", endsWith("/actors/" + actorId)));
+    }
+
+    @Test
+    public void filmsOfUnknownActor() throws Exception {
+        mockMvc.perform(get("/actors/1002/films")).andExpect(status().isNotFound());
     }
 
     @Test

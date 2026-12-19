@@ -4,6 +4,7 @@ import org.sanmarcux.samples.sakila.dto.ActorDTO;
 import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.hateoas.EntityModel;
 
 /**
  * Created on 21/04/2018.
@@ -24,7 +25,7 @@ public interface ActorBusiness {
 
     void createFilmParticipation(Integer actorId, Integer filmId);
 
-    FilmDTO getFilm(Integer actorId, Integer filmId);
+    EntityModel<FilmDTO> getFilm(Integer actorId, Integer filmId);
 
     void deleteFilm(Integer actorId, Integer filmId);
 }

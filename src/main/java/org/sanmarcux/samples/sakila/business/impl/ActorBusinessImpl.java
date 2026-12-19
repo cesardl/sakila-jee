@@ -2,6 +2,7 @@ package org.sanmarcux.samples.sakila.business.impl;
 
 import org.modelmapper.ModelMapper;
 import org.sanmarcux.samples.sakila.business.ActorBusiness;
+import org.sanmarcux.samples.sakila.business.FilmModelAssembler;
 import org.sanmarcux.samples.sakila.dao.ActorRepository;
 import org.sanmarcux.samples.sakila.dao.FilmActorRepository;
 import org.sanmarcux.samples.sakila.dao.model.Actor;
@@ -15,6 +16,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.hateoas.EntityModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +32,7 @@ public class ActorBusinessImpl implements ActorBusiness {
 
     private final ActorRepository actorRepository;
     private final FilmActorRepository filmActorRepository;
-
+    private final FilmModelAssembler filmAssembler;
     private final ModelMapper modelMapper;
 
     // public, not private: @Transactional on modify() makes Spring CGLIB-proxy this class,
@@ -38,9 +40,11 @@ public class ActorBusinessImpl implements ActorBusiness {
     @Autowired
     public ActorBusinessImpl(ActorRepository actorRepository,
                               FilmActorRepository filmActorRepository,
+                              FilmModelAssembler filmAssembler,
                               ModelMapper modelMapper) {
         this.actorRepository = actorRepository;
         this.filmActorRepository = filmActorRepository;
+        this.filmAssembler = filmAssembler;
         this.modelMapper = modelMapper;
     }
 
@@ -109,9 +113,10 @@ public class ActorBusinessImpl implements ActorBusiness {
     }
 
     @Override
-    public FilmDTO getFilm(final Integer actorId, final Integer filmId) {
+    public EntityModel<FilmDTO> getFilm(final Integer actorId, final Integer filmId) {
         return filmActorRepository.findByIdFetchingFilm(new FilmActorId(actorId, filmId))
                 .map(filmActor -> modelMapper.map(filmActor.getFilm(), FilmDTO.class))
+                .map(filmAssembler::toModel)
                 .orElseThrow(() -> new OperationNotAllowedException("The actor doesn't participate in film"));
     }
 

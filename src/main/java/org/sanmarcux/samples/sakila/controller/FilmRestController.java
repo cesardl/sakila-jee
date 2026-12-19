@@ -6,13 +6,13 @@ import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.SortDefault;
+import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
-
-import java.net.URI;
 
 /**
  * Created on 29/04/2018.
@@ -32,31 +32,30 @@ public class FilmRestController {
         this.filmBusiness = filmBusiness;
     }
 
+    // The default sort is what makes paging safe: without an ORDER BY, MySQL may repeat or
+    // skip rows between one page and the next.
     @GetMapping
-    public ResponseEntity<Page<FilmDTO>> listFilms(final Pageable pageable) {
+    public PagedModel<EntityModel<FilmDTO>> listFilms(@SortDefault("filmId") final Pageable pageable) {
         LOG.info("Invoking Rest Service listFilms");
-        Page<FilmDTO> films = filmBusiness.list(pageable);
 
-        if (films.hasContent()) {
-            return ResponseEntity.ok().body(films);
-        }
-        return ResponseEntity.noContent().build();
+        return filmBusiness.list(pageable);
     }
 
     @PostMapping
-    public ResponseEntity<?> createFilm(@Valid @RequestBody final FilmDTO payload) {
-        LOG.info("Invoking Rest Service createFilmParticipation");
+    public ResponseEntity<EntityModel<FilmDTO>> createFilm(@Valid @RequestBody final FilmDTO payload) {
+        LOG.info("Invoking Rest Service createFilm");
 
-        FilmDTO result = filmBusiness.create(payload);
+        EntityModel<FilmDTO> film = filmBusiness.create(payload);
 
-        URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{filmId}").buildAndExpand(result.getFilmId()).toUri();
-
-        return ResponseEntity.created(location).build();
+        return ResponseEntity
+                .created(film.getRequiredLink(IanaLinkRelations.SELF).toUri())
+                .body(film);
     }
 
     @GetMapping("/{filmId}")
-    public FilmDTO getFilm(@PathVariable Integer filmId) {
+    public EntityModel<FilmDTO> getFilm(@PathVariable Integer filmId) {
         LOG.info("Invoking Rest Service getFilm");
+
         return filmBusiness.get(filmId);
     }
 }

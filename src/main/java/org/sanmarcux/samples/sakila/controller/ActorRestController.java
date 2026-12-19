@@ -10,12 +10,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
-import java.util.List;
 
 /**
  * Created on 21/04/2018.
@@ -116,17 +117,13 @@ public class ActorRestController {
     }
 
     @GetMapping("/{actorId}/films")
-    public ResponseEntity<List<FilmDTO>> listActorFilms(@PathVariable final Integer actorId) {
+    public CollectionModel<EntityModel<FilmDTO>> listActorFilms(@PathVariable final Integer actorId) {
         LOG.info("Invoking Rest Service listActorFilms");
-        List<FilmDTO> films = filmBusiness.findFilmsByActor(actorId);
-        if (films.isEmpty()) {
-            return ResponseEntity.noContent().build();
-        }
-        return ResponseEntity.ok().body(films);
+        return filmBusiness.findFilmsByActor(actorId);
     }
 
     @GetMapping("/{actorId}/films/{filmId}")
-    public FilmDTO getActorFilm(@PathVariable final Integer actorId, @PathVariable final Integer filmId) {
+    public EntityModel<FilmDTO> getActorFilm(@PathVariable final Integer actorId, @PathVariable final Integer filmId) {
         LOG.info("Invoking Rest Service getActorFilm");
 
         return actorBusiness.getFilm(actorId, filmId);

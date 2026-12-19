@@ -1,5 +1,6 @@
 package org.sanmarcux.samples.sakila.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.sanmarcux.samples.sakila.AbstractIntegrationTest;
 import org.sanmarcux.samples.sakila.SakilaApplication;
@@ -9,16 +10,17 @@ import org.sanmarcux.samples.sakila.dto.LanguageDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.time.Year;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -43,17 +45,49 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     public void readFilms() throws Exception {
         mockMvc.perform(get("/films?size=3"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$.content", hasSize(3)))
-                .andExpect(jsonPath("$.content[0].filmId", is(1)))
-                .andExpect(jsonPath("$.content[0].title", is("ACADEMY DINOSAUR")))
-                .andExpect(jsonPath("$.content[0].language.name", is("English")))
-                .andExpect(jsonPath("$.content[1].filmId", is(2)))
-                .andExpect(jsonPath("$.content[1].title", is("ACE GOLDFINGER")))
-                .andExpect(jsonPath("$.content[1].language.name", is("English")))
-                .andExpect(jsonPath("$.content[2].filmId", is(3)))
-                .andExpect(jsonPath("$.content[2].title", is("ADAPTATION HOLES")))
-                .andExpect(jsonPath("$.content[2].language.name", is("English")));
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
+                .andExpect(jsonPath("$._embedded.films", hasSize(3)))
+                .andExpect(jsonPath("$._embedded.films[0].filmId", is(1)))
+                .andExpect(jsonPath("$._embedded.films[0].title", is("ACADEMY DINOSAUR")))
+                .andExpect(jsonPath("$._embedded.films[0].language.name", is("English")))
+                .andExpect(jsonPath("$._embedded.films[1].filmId", is(2)))
+                .andExpect(jsonPath("$._embedded.films[1].title", is("ACE GOLDFINGER")))
+                .andExpect(jsonPath("$._embedded.films[1].language.name", is("English")))
+                .andExpect(jsonPath("$._embedded.films[2].filmId", is(3)))
+                .andExpect(jsonPath("$._embedded.films[2].title", is("ADAPTATION HOLES")))
+                .andExpect(jsonPath("$._embedded.films[2].language.name", is("English")))
+                .andExpect(jsonPath("$._embedded.films[0]._links.self.href", endsWith("/films/1")))
+                .andExpect(jsonPath("$.page.size", is(3)))
+                .andExpect(jsonPath("$.page.number", is(0)))
+                .andExpect(jsonPath("$._links.next.href", containsString("page=1&size=3")))
+                .andExpect(jsonPath("$._links.prev").doesNotExist());
+    }
+
+    @Test
+    public void pageLinksAreNavigableAndKeepTheSort() throws Exception {
+        String body = mockMvc.perform(get("/films?size=2&sort=title,desc"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._embedded.films[0].title", is("ZORRO ARK")))
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(get(URI.create(JsonPath.read(body, "$._links.next.href"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.number", is(1)))
+                .andExpect(jsonPath("$._embedded.films[0].title", is("ZHIVAGO CORE")))
+                .andExpect(jsonPath("$._links.prev.href", containsString("sort=title,desc")));
+    }
+
+    /**
+     * Past the last page is an empty page, not a 204: the client keeps the totals and the
+     * links it needs to find its way back.
+     */
+    @Test
+    public void pagePastTheEndKeepsMetadata() throws Exception {
+        mockMvc.perform(get("/films?page=9999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._embedded").doesNotExist())
+                .andExpect(jsonPath("$.page.totalElements", greaterThanOrEqualTo(1000)))
+                .andExpect(jsonPath("$._links.first.href", containsString("page=0")));
     }
 
     @Test
@@ -76,9 +110,11 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     public void readFilmData() throws Exception {
         mockMvc.perform(get("/films/1"))
                 .andExpect(status().isOk())
-                .andExpect(content().contentType(MediaType.APPLICATION_JSON))
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.filmId", is(1)))
                 .andExpect(jsonPath("$.title", is("ACADEMY DINOSAUR")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/films/1")))
+                .andExpect(jsonPath("$._links.films.href", endsWith("/films")))
                 // readFilms above asserted this on the paged endpoint, which populated the
                 // language by hand; the single-film path returned null until the shared
                 // Film -> FilmDTO post-converter took over.
@@ -91,7 +127,10 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(buildFilm())))
                 .andExpect(status().isCreated())
-                .andExpect(header().exists("Location"));
+                .andExpect(header().string("Location", matchesPattern(".*/films/\\d+")))
+                .andExpect(jsonPath("$.filmId", notNullValue()))
+                .andExpect(jsonPath("$.title", is("Dummy film")))
+                .andExpect(jsonPath("$._links.self.href", matchesPattern(".*/films/\\d+")));
     }
 
     @Test

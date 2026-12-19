@@ -68,8 +68,8 @@ Authorization: Bearer {{auth_token}}
     var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
     client.test("actor 100 has 24 films", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
-        client.assert(body.length === 24,
-            "expected 24 films, got " + body.length);
+        client.assert(body._embedded.films.length === 24,
+            "expected 24 films, got " + body._embedded.films.length);
     });
 %}
 
@@ -83,6 +83,7 @@ Authorization: Bearer {{auth_token}}
     client.test("200 ACADEMY DINOSAUR", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
         client.assert(body.title === "ACADEMY DINOSAUR", "wrong film");
+        client.assert(body._links.self.href.endsWith("/films/1"), "self is not the canonical film URL");
     });
 %}
 
