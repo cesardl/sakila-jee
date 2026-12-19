@@ -10,7 +10,7 @@ Content-Type: application/json
 
 > ./save-token.js
 
-### Collection. Note this is CollectionModel, not Page: no paging, all 599 rows.
+### Page of customers, 20 rows by default.
 GET {{host}}/customers
 Authorization: Bearer {{auth_token}}
 
@@ -23,18 +23,17 @@ Authorization: Bearer {{auth_token}}
 
     client.test("_embedded collection is present", function () {
         client.assert(body._embedded !== undefined, "no _embedded in the response");
-        client.assert(body._embedded.customerDTOList.length > 0, "empty collection");
+        client.assert(body._embedded.customers.length === 20,
+            "expected the default page of 20, got " + body._embedded.customers.length);
     });
 
     client.test("every item carries a self link", function () {
-        var first = body._embedded.customerDTOList[0];
+        var first = body._embedded.customers[0];
         client.assert(first._links.self.href.indexOf("/customers/" + first.customerId) > 0,
             "self link does not point at the item: " + first._links.self.href);
     });
 
-    // Unpaged: the whole table is serialised on every call. Fine at 599 rows, worth
-    // remembering before this endpoint is put in front of anything real.
-    var count = body._embedded.customerDTOList.length;
+    var count = body.page.totalElements;
     if (count !== 599) {
         client.log("WARNING: " + count + " customers, expected 599. "
             + (count - 599) + " leftover row(s) from past create runs.");

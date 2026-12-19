@@ -1,8 +1,9 @@
 package org.sanmarcux.samples.sakila.business;
 
 import org.sanmarcux.samples.sakila.dto.CustomerDTO;
-import org.springframework.hateoas.CollectionModel;
+import org.springframework.data.domain.Pageable;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.PagedModel;
 
 /**
  * Created on 14/12/2025.
@@ -11,7 +12,7 @@ import org.springframework.hateoas.EntityModel;
  */
 public interface CustomerBusiness {
 
-    CollectionModel<EntityModel<CustomerDTO>> findAll();
+    PagedModel<EntityModel<CustomerDTO>> findAll(Pageable pageable);
 
     EntityModel<CustomerDTO> save(CustomerDTO payload);
 

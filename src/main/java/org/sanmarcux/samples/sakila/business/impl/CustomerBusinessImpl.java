@@ -3,7 +3,6 @@ package org.sanmarcux.samples.sakila.business.impl;
 import org.modelmapper.ModelMapper;
 import org.sanmarcux.samples.sakila.business.CustomerBusiness;
 import org.sanmarcux.samples.sakila.business.CustomerModelAssembler;
-import org.sanmarcux.samples.sakila.controller.CustomerRestController;
 import org.sanmarcux.samples.sakila.dao.AddressRepository;
 import org.sanmarcux.samples.sakila.dao.CustomerRepository;
 import org.sanmarcux.samples.sakila.dao.StoreRepository;
@@ -15,17 +14,14 @@ import org.sanmarcux.samples.sakila.exceptions.CustomerNotFoundException;
 import org.sanmarcux.samples.sakila.exceptions.OperationNotAllowedException;
 import org.sanmarcux.samples.sakila.exceptions.ResourceNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.hateoas.CollectionModel;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PagedResourcesAssembler;
 import org.springframework.hateoas.EntityModel;
+import org.springframework.hateoas.PagedModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.List;
-import java.util.stream.Collectors;
-
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
-import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 /**
  * Created on 14/12/2025.
@@ -39,25 +35,22 @@ public class CustomerBusinessImpl implements CustomerBusiness {
     private final AddressRepository addressRepository;
     private final StoreRepository storeRepository;
     private final CustomerModelAssembler assembler;
+    private final PagedResourcesAssembler<Customer> pagedAssembler;
     private final ModelMapper modelMapper;
 
     @Autowired
-    public CustomerBusinessImpl(CustomerRepository customerRepository, AddressRepository addressRepository, StoreRepository storeRepository, CustomerModelAssembler assembler, ModelMapper modelMapper) {
+    public CustomerBusinessImpl(CustomerRepository customerRepository, AddressRepository addressRepository, StoreRepository storeRepository, CustomerModelAssembler assembler, PagedResourcesAssembler<Customer> pagedAssembler, ModelMapper modelMapper) {
         this.customerRepository = customerRepository;
         this.addressRepository = addressRepository;
         this.storeRepository = storeRepository;
         this.assembler = assembler;
+        this.pagedAssembler = pagedAssembler;
         this.modelMapper = modelMapper;
     }
 
     @Override
-    public CollectionModel<EntityModel<CustomerDTO>> findAll() {
-        List<EntityModel<CustomerDTO>> customers = customerRepository.findAll().stream().map(customer -> {
-            CustomerDTO dto = modelMapper.map(customer, CustomerDTO.class);
-            return assembler.toModel(dto);
-        }).collect(Collectors.toList());
-
-        return CollectionModel.of(customers, linkTo(methodOn(CustomerRestController.class).all()).withSelfRel());
+    public PagedModel<EntityModel<CustomerDTO>> findAll(final Pageable pageable) {
+        return pagedAssembler.toModel(customerRepository.findAll(pageable), this::toModel);
     }
 
     @Override
@@ -83,14 +76,13 @@ public class CustomerBusinessImpl implements CustomerBusiness {
         // DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and is mapped read-only.
         c.setCreateDate(LocalDateTime.now());
 
-        CustomerDTO dto = modelMapper.map(customerRepository.save(c), CustomerDTO.class);
-        return assembler.toModel(dto);
+        return toModel(customerRepository.save(c));
     }
 
     public EntityModel<CustomerDTO> get(final Integer customerId) {
-        CustomerDTO dto = customerRepository.findById(customerId).map(customer -> modelMapper.map(customer, CustomerDTO.class)).orElseThrow(() -> new CustomerNotFoundException(customerId));
-
-        return assembler.toModel(dto);
+        return customerRepository.findById(customerId)
+                .map(this::toModel)
+                .orElseThrow(() -> new CustomerNotFoundException(customerId));
     }
 
     @Transactional
@@ -120,13 +112,16 @@ public class CustomerBusinessImpl implements CustomerBusiness {
         // would otherwise preserve the old value instead of applying the default.
         managedCustomer.setActive(payload.getActive() == null || payload.getActive());
 
-        CustomerDTO dto = modelMapper.map(customerRepository.save(managedCustomer), CustomerDTO.class);
-        return assembler.toModel(dto);
+        return toModel(customerRepository.save(managedCustomer));
     }
 
     @Override
     public void deleteCustomer(final Integer id) {
         customerRepository.deleteById(id);
+    }
+
+    private EntityModel<CustomerDTO> toModel(final Customer customer) {
+        return assembler.toModel(modelMapper.map(customer, CustomerDTO.class));
     }
 
     private Store resolveStore(final Integer storeId) {

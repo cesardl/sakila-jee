@@ -9,13 +9,13 @@ import org.sanmarcux.samples.sakila.dto.StoreDTO;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -37,6 +37,23 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
 
     @Autowired
     private JsonMapper mapper;
+
+    @Test
+    public void readCustomers() throws Exception {
+        mockMvc.perform(get("/customers"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
+                .andExpect(jsonPath("$._embedded.customers", hasSize(20)))
+                .andExpect(jsonPath("$._embedded.customers[0].firstName", is("MARY")))
+                .andExpect(jsonPath("$._embedded.customers[0]._links.self.href", endsWith("/customers/1")))
+                .andExpect(jsonPath("$.page.totalElements", greaterThanOrEqualTo(599)))
+                .andExpect(jsonPath("$._links.next.href", containsString("page=1&size=20")));
+    }
+
+    @Test
+    public void unknownSortPropertyIsAClientError() throws Exception {
+        mockMvc.perform(get("/customers?sort=nope")).andExpect(status().isBadRequest());
+    }
 
     @Test
     public void readCustomer() throws Exception {
