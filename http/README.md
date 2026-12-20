@@ -4,8 +4,8 @@ Two layers, deliberately different in what they touch:
 
 | Layer | Runs on | Database | Safe to re-run |
 |---|---|---|---|
-| `mvn clean verify` (JUnit + MockMvc) | CI / any machine with Docker | throwaway Testcontainer | yes, always |
-| `http/*.http` (IntelliJ HTTP Client) | a running app you point at | your **real dev DB** | mostly — see [Destructive files](#destructive-files) |
+| `mvn clean verify` (JUnit + MockMvc) | any machine with Docker | throwaway Testcontainer | yes, always |
+| `http/*.http` (IntelliJ HTTP Client) | a running app you point at | your **real dev DB**, or the Compose stack's own (`prod`) | mostly — see [Destructive files](#destructive-files) |
 
 The JUnit layer is the gate. The `.http` layer is for exploring the live API and for
 checking things MockMvc cannot see: real network status codes, CORS headers, the
@@ -21,7 +21,7 @@ $env:JWT_SECRET = "<at least 32 bytes>"           # no default; app will not sta
 ```
 
 Dev DB (MySQL 8.0 on `3312`) must be up and seeded, in this order:
-`sakila-schema.sql` → `sakila-data.sql` → `auth-fixture.sql`.
+`sakila-schema.sql` → `sakila-data.sql` → `auth-fixture.sql` → `reservation.sql`.
 
 > **Re-run `auth-fixture.sql` before using this suite.** It now seeds a `disabled`
 > staff row (`active = 0`) that test 8b in `auth.http` depends on. The file is
@@ -31,6 +31,10 @@ Dev DB (MySQL 8.0 on `3312`) must be up and seeded, in this order:
 Credentials live in `http-client.private.env.json`, which is gitignored. If it is
 missing, copy the shape from `http-client.env.json` and add `username`/`password`.
 
+Pick the environment when you run a file: `local` and `desktop` use the dev app and dev DB, and
+`prod` uses the Docker Compose stack on `8281`, which has its own database. `prod` needs its own
+`password` entry in the private file.
+
 ---
 
 ## 1. Run the JUnit layer first
@@ -39,14 +43,16 @@ missing, copy the shape from `http-client.env.json` and add `username`/`password
 mvn clean verify
 ```
 
-33 tests, Testcontainers pulls `mysql:8.0.46` and seeds it from `database-model/`.
+Testcontainers pulls `mysql:8.0.46` and seeds it from `database-model/`.
 Docker must be running. If this is red, do not bother with the `.http` files.
 
 ## 2. Start the app
 
 ```powershell
-mvn spring-boot:run     # API on 8181, actuator on 127.0.0.1:8182
+mvn spring-boot:run     # API on 8181, actuator on 8182
 ```
+
+Or start the Docker Compose stack (see the main README) and pick the `prod` environment.
 
 ## 3. Run the `.http` files
 
@@ -57,9 +63,10 @@ Order matters only in that each file logs in first. Any file can be run standalo
 |---|---|---|---|
 | `auth.http` | 11 | no | the API is closed by default and signatures are verified |
 | `actors.http` | 15 | yes, self-cleaning | HAL links, pagination, relationships, full CRUD lifecycle |
-| `films.http` | 9 | no | HAL links, pagination, sorting, rejection cases |
+| `films.http` | 10 | no | HAL links, pagination, sorting, rejection cases |
 | `customers.http` | 10 | yes, self-cleaning | HAL links, pagination, CRUD lifecycle |
 | `films-write.http` | 3 | **yes, permanent** | film creation — see below |
+| `rentals.http` | 12 | **yes, permanent** | the whole rental flow, and that retries do not rent or charge twice |
 
 ### Destructive files
 
@@ -70,6 +77,8 @@ so nothing it creates can be undone through the API. Clean up in SQL afterwards:
 DELETE FROM film_text WHERE title LIKE 'HTTPCLIENT PROBE%';
 DELETE FROM film      WHERE title LIKE 'HTTPCLIENT PROBE%';
 ```
+
+`rentals.http` leaves one returned rental with its payment per run, for customer 3.
 
 `actors.http` and `customers.http` each end with a delete + a 404 check, so they clean
 up after themselves. If the final 404 fails, a probe row survived — remove it before it
@@ -146,12 +155,8 @@ on the day it changes.
 ## 6. Database drift
 
 `films.http` and `customers.http` log a WARNING (not a failure) when row counts drift
-from the stock dump. Current state of the dev DB on 3312:
-
-| Table | Expected | Actual | Drift |
-|---|---|---|---|
-| `film` | 1000 | 1009 | 1 `HTTPCLIENT`, 8 older probes |
-| `customer` | 599 | 609 | 6 `HTTPCLIENT`, 4 older probes |
+from the stock dump of 1000 films and 599 customers. The dev DB on 3312 had no drift when
+last checked (2026-12-20). If the counts grow, find and remove the probes:
 
 ```sql
 -- probes from this suite

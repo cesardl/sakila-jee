@@ -51,7 +51,10 @@ public abstract class AbstractIntegrationTest {
                     "/docker-entrypoint-initdb.d/02-data.sql")
             .withCopyFileToContainer(
                     MountableFile.forHostPath("database-model/auth-fixture.sql"),
-                    "/docker-entrypoint-initdb.d/03-auth-fixture.sql");
+                    "/docker-entrypoint-initdb.d/03-auth-fixture.sql")
+            .withCopyFileToContainer(
+                    MountableFile.forHostPath("database-model/reservation.sql"),
+                    "/docker-entrypoint-initdb.d/04-reservation.sql");
 
     static {
         MYSQL.start();

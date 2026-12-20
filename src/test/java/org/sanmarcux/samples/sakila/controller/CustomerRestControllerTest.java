@@ -30,7 +30,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = SakilaApplication.class)
 @AutoConfigureMockMvc
 @WithMockUser // these assert resource behaviour, not authentication; see AuthRestControllerTest
-public class CustomerRestControllerTest extends AbstractIntegrationTest {
+class CustomerRestControllerTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,7 +39,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
     private JsonMapper mapper;
 
     @Test
-    public void readCustomers() throws Exception {
+    void readCustomers() throws Exception {
         mockMvc.perform(get("/customers"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -51,12 +51,12 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void unknownSortPropertyIsAClientError() throws Exception {
+    void unknownSortPropertyIsAClientError() throws Exception {
         mockMvc.perform(get("/customers?sort=nope")).andExpect(status().isBadRequest());
     }
 
     @Test
-    public void readCustomer() throws Exception {
+    void readCustomer() throws Exception {
         mockMvc.perform(get("/customers/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.customerId", is(1)))
@@ -65,7 +65,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void customerNotFound() throws Exception {
+    void customerNotFound() throws Exception {
         mockMvc.perform(get("/customers/99999")).andExpect(status().isNotFound());
     }
 
@@ -75,7 +75,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
      * set active, and the primitive field wrote 0, so every customer was born inactive.
      */
     @Test
-    public void createCustomer() throws Exception {
+    void createCustomer() throws Exception {
         this.mockMvc.perform(post("/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(buildCustomer())))
@@ -90,7 +90,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
      * An explicit flag in the payload wins over the column default.
      */
     @Test
-    public void createInactiveCustomer() throws Exception {
+    void createInactiveCustomer() throws Exception {
         CustomerDTO customer = buildCustomer();
         customer.setActive(false);
 
@@ -105,7 +105,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
      * A store id that does not exist is a 404, not a late foreign key violation.
      */
     @Test
-    public void createCustomerWithUnknownStore() throws Exception {
+    void createCustomerWithUnknownStore() throws Exception {
         CustomerDTO customer = buildCustomer();
         customer.getStore().setStoreId(9999);
 
@@ -120,7 +120,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
      * business layer ever sees it. Same for a null address, or either nested id.
      */
     @Test
-    public void createCustomerWithMissingStore() throws Exception {
+    void createCustomerWithMissingStore() throws Exception {
         CustomerDTO customer = buildCustomer();
         customer.setStore(null);
 
@@ -131,7 +131,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void createCustomerWithMissingAddressId() throws Exception {
+    void createCustomerWithMissingAddressId() throws Exception {
         CustomerDTO customer = buildCustomer();
         customer.setAddress(new AddressDTO());
 
@@ -150,7 +150,7 @@ public class CustomerRestControllerTest extends AbstractIntegrationTest {
      * the two methods favourably, and a rename would have silently flipped it.
      */
     @Test
-    public void replaceCustomerReturns200() throws Exception {
+    void replaceCustomerReturns200() throws Exception {
         String location = this.mockMvc.perform(post("/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(buildCustomer())))

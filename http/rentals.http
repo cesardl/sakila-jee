@@ -1,0 +1,172 @@
+### Rent and return a DVD, in the order a web page would do it. Self-contained: logs in first.
+#
+# Writes to the database and cannot undo it: each run leaves one reservation, one rental
+# (returned) and one payment for customer 3. It can be run again as often as you like.
+# Needs database-model/reservation.sql loaded.
+
+### Log in. The staff member decides which store the stock is counted in.
+# @name login
+POST {{host}}/auth/token
+Content-Type: application/json
+
+{"username": "{{username}}", "password": "{{password}}"}
+
+> ./save-token.js
+
+### 1. Search by title.
+GET {{host}}/films?title=academy dino
+Authorization: Bearer {{auth_token}}
+
+> {%
+    // IntelliJ returns response.body parsed on some versions and raw on others.
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("finds ACADEMY DINOSAUR, whatever the case", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(body._embedded.films[0].title === "ACADEMY DINOSAUR",
+            "unexpected first row: " + body._embedded.films[0].title);
+    });
+
+    client.global.set("availability_url", body._embedded.films[0]._links.availability.href);
+%}
+
+### 2. Is it in stock, and what does it cost?
+GET {{availability_url}}
+Authorization: Bearer {{auth_token}}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("in stock, with price and due date", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(body.available > 0, "out of stock in store " + body.storeId);
+        client.assert(body.rentalRate > 0 && body.dueDate !== undefined, "no rental terms");
+        client.assert(body._links.reserve !== undefined, "no reserve link although in stock");
+    });
+%}
+
+### 3. Does the customer owe anything?
+GET {{host}}/rentals/overdue?customerId=3
+Authorization: Bearer {{auth_token}}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("customer 3 has nothing overdue", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(body.page.totalElements === 0,
+            "customer 3 has " + body.page.totalElements + " overdue DVD(s); the next steps will be 409");
+    });
+%}
+
+### 4. Reserve: holds one copy for ten minutes.
+POST {{host}}/reservations
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{"filmId": 1, "customerId": 3}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("201, or 200 if an earlier run left an active reservation", function () {
+        client.assert(response.status === 201 || response.status === 200, "got " + response.status);
+        client.assert(body._links.confirm !== undefined, "no confirm link");
+    });
+
+    client.global.set("reservation_id", body.reservationId);
+    client.global.set("confirm_url", body._links.confirm.href);
+%}
+
+### 4b. Same request again -> the same reservation, not a second copy.
+POST {{host}}/reservations
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{"filmId": 1, "customerId": 3}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("200 with the same reservation", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(String(body.reservationId) === String(client.global.get("reservation_id")),
+            "a retry created another reservation");
+    });
+%}
+
+### 5. Confirm: rental and payment are saved together.
+PUT {{confirm_url}}
+Authorization: Bearer {{auth_token}}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("201 with the rental", function () {
+        client.assert(response.status === 201, "expected 201, got " + response.status);
+        client.assert(body.filmId === 1 && body.customerId === 3, "wrong rental: " + JSON.stringify(body));
+    });
+
+    client.global.set("rental_id", body.rentalId);
+    client.global.set("return_url", body._links.return.href);
+    client.log("Hand over copy " + body.inventoryId + ", due " + body.dueDate);
+%}
+
+### 5b. Confirm again -> the same rental, not a second charge.
+PUT {{confirm_url}}
+Authorization: Bearer {{auth_token}}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("200 with the same rental", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(String(body.rentalId) === String(client.global.get("rental_id")),
+            "a retry rented the DVD twice");
+    });
+%}
+
+### 6. Return it the same day: no late fee.
+PUT {{return_url}}
+Authorization: Bearer {{auth_token}}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("returned without a late fee", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(body.returnDate !== undefined, "no return date");
+        client.assert(body.lateFee === 0, "charged a late fee of " + body.lateFee);
+        client.assert(body._links.return === undefined, "still offers to return it");
+    });
+%}
+
+### 6b. Return it again -> same answer.
+PUT {{return_url}}
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("200 when returned twice", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+    });
+%}
+
+### 7. Who is late, and what do they owe so far?
+GET {{host}}/rentals/overdue?size=5
+Authorization: Bearer {{auth_token}}
+
+> {%
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("overdue rentals with days and fee", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        var first = body._embedded.rentals[0];
+        client.assert(first.daysLate > 0 && first.lateFee > 0, "not overdue: " + JSON.stringify(first));
+        client.assert(first.customerPhone !== undefined, "no phone to call");
+    });
+%}
+
+### A customer with overdue DVDs may not reserve -> 409 with the reason.
+# Customer 75 has had three DVDs out since 2005-2006.
+POST {{host}}/reservations
+Authorization: Bearer {{auth_token}}
+Content-Type: application/json
+
+{"filmId": 1, "customerId": 75}
+
+> {%
+    client.test("409 for a customer who owes DVDs", function () {
+        client.assert(response.status === 409, "expected 409, got " + response.status);
+    });
+%}

@@ -36,11 +36,30 @@ The snippet explains how to switch to a real password if you want one, including
 Connector/J converts `TIMESTAMP` columns through the connection zone, so a mismatch between the dev
 server and the test container makes timestamps differ by the offset in one environment only.
 
-Load `database-model/` scripts **in this order** — `sakila-schema.sql`, then `sakila-data.sql`, then `auth-fixture.sql`. The first two are vendored from Oracle (own copyright header) — don't edit them; put schema changes in `auth-fixture.sql` or a new script. `sakila.mwb` is the MySQL Workbench model, kept in sync manually.
+Load `database-model/` scripts **in this order** — `sakila-schema.sql`, then `sakila-data.sql`, then `auth-fixture.sql`, then `reservation.sql`. The first two are vendored from Oracle (own copyright header) — don't edit them; put schema changes in `auth-fixture.sql` or a new script. `sakila.mwb` is the MySQL Workbench model, kept in sync manually.
 
 `auth-fixture.sql` replaced the old `data.sql`, which was a Travis-era minimal extraction whose rows now collide with the full dump.
 
-The committed config points at `jdbc:mysql://localhost:3312/sakila`; app on `8181`, actuator on `127.0.0.1:8182`. Ports again: config, not contract.
+The committed config points at `jdbc:mysql://localhost:3312/sakila`; app on `8181`, actuator on `8182`. Ports again: config, not contract.
+`management.server.address` is `cesardl-desktop`, this desktop's Tailscale name, so the second
+station can reach the actuator; use `127.0.0.1` on any other machine.
+
+## "Prod" stack (Docker Compose)
+
+`compose.yaml` runs the packaged API (`8281`, actuator `8283`) and a private MySQL, separate from
+the dev database. Settings come from environment variables and a gitignored `.env`;
+`application.properties` is not changed for it.
+
+- **A new script in `database-model/` has to be added in three places**: the load order above,
+  `AbstractIntegrationTest` and `compose.yaml`. An existing `db-data` volume will not pick it up.
+- **The database health check must use `-h 127.0.0.1`.** While the scripts load, MySQL already
+  answers on its socket.
+- **Do not add `useSSL=false` to the JDBC URL there.** With a password, login then fails on a freshly
+  started server and works once MySQL has cached it, so it looks random.
+- **Keep the same `TZ` on both containers**, or due dates move by a day.
+- **Update with `docker compose build`, then `docker compose up -d --wait`.** `up -d --build` alone
+  built the new image but kept the old container running (Docker Desktop, containerd image store).
+- The actuator is published without authentication. That is fine while only `/health` is exposed.
 
 ## Common commands
 
@@ -81,13 +100,19 @@ Key conventions to preserve when touching this code:
 
 - **Business layer always returns HATEOAS types** (`EntityModel<T>` / `PagedModel<EntityModel<T>>`), not raw DTOs. For a new resource:
   - one `XModelAssembler` in `business/` builds the item links (`self`, collection, related) via `WebMvcLinkBuilder`;
+  - a link to an action that takes the login (`Principal`) is the item link plus `.slash("<segment>")`,
+    never `methodOn(...).action(id, null)`: SonarCloud reports that `null` as a bug that fails the scan;
   - the business impl has a private `toModel(entity)` (ModelMapper, then assembler) used by every method;
   - lists go through an injected `PagedResourcesAssembler<Entity>`, which adds `first`/`prev`/`next`/`last`. Never return a raw `Page`: its JSON shape is not guaranteed and Spring logs a warning;
   - `@Relation` on the DTO names the list, otherwise it leaks the class name (`customerDTOList`);
   - the controller's `Pageable` carries `@SortDefault("<id>")`, because paging without an ORDER BY may repeat or skip rows.
   - `GET /actors/{id}/films` is an unpaged `CollectionModel` on purpose: one actor has a few dozen films at most.
 - **Responses are HAL** (`application/hal+json`): rows in `_embedded.<rel>`, totals in `page`. An empty page is a 200 without `_embedded`, not a 204. `POST` returns 201, `Location` and the created item.
+- **Writes that can be retried answer 201 the first time and 200 after** (`Saved<T>`), with the same body. Actions on a known resource are `PUT` (`/reservations/{id}/rental`, `/rentals/{id}/return`).
 - **Entity ↔ DTO mapping goes through the shared `ModelMapper` bean** (configured in `SakilaApplication` with `STRICT` matching + skip-null), injected into business impls — don't hand-roll mapping code.
+- **Read dates and times from the injected `Clock` bean**, never a bare `LocalDate.now()` or
+  `LocalDateTime.now()`. It is the JVM's zone on purpose (see `SakilaApplication#clock`), so set
+  the zone with `TZ`, not in code. `Instant.now()` has no zone and is fine.
 - **"Not found" is a per-entity exception + per-entity `@RestControllerAdvice`** (`XNotFoundException` / `XNotFoundAdvice`), not a single generic handler. `ResourceNotFoundException`/`OperationNotAllowedException` are the two generic exceptions used for cross-cutting cases (e.g. rejecting a payload that sets an ID on create).
 - **JPA enum columns use an `AttributeConverter`**, not `@Enumerated` — see `Rating` + `RatingConverter` (maps enum ↔ the short DB code like `"PG-13"`) and `YearConverter`. Mirror this for new enum-backed columns.
 - Repositories are plain `JpaRepository` interfaces in `dao/`; custom queries (e.g. `FilmRepository.findAllByActor`) live there, not in the business layer.
@@ -102,6 +127,24 @@ Key conventions to preserve when touching this code:
   `@Valid` + `@NotNull` reject what is genuinely required. Boxed types on optional flags:
   `CustomerDTO.active` is a `Boolean` so that "absent" means the column default rather than `false`.
 
+## Renting
+
+Flow: `GET /films?title=` → `GET /films/{id}/availability` → `POST /reservations` →
+`PUT /reservations/{id}/rental` → `PUT /rentals/{id}/return`, with `GET /rentals/overdue` for debts.
+
+- **No transaction spans two requests.** The `reservation` row connects them: it holds a copy for 10
+  minutes, and expired rows are ignored rather than cleaned up.
+- **Lock first, check in a separate statement, under `READ_COMMITTED`.** Under MySQL's default
+  `REPEATABLE_READ`, or with the check inside the locking query, a request that waited for a lock can
+  still see the data from before the wait. The race tests in `ReservationRestControllerTest` cover it.
+- **Lock order is reservation, customer, copy.** Keep it, or two requests can deadlock.
+- **Do not call `get_customer_balance`.** It returns `DECIMAL(5,2)` and fails once a 2005 sample rental
+  is returned. `LateFeePolicy` charges $1 per day late, capped at the replacement cost.
+- **The store and staff member come from the login**, never from the payload. The price comes from the film.
+- `rental_date` and `payment_date` are set by insert triggers, hence `@CurrentTimestamp`, which reads
+  the value back.
+- Broken rules throw `RentalConflictException` → 409 with the reason as the body.
+
 ## Security
 
 JWT bearer tokens, all wired in `config/WebSecurityConfiguration.java`:
@@ -109,6 +152,9 @@ JWT bearer tokens, all wired in `config/WebSecurityConfiguration.java`:
 - `POST /auth/token` (`controller/AuthRestController`) authenticates against the `staff` table and returns an HS256 token; every other endpoint requires `Authorization: Bearer <token>`.
 - Signing uses Spring Security's own Nimbus support (`spring-boot-starter-security-oauth2-resource-server`) — **no third-party JWT library**. Note the Boot 4 starter rename: `spring-boot-starter-oauth2-resource-server` is deprecated.
 - The signing key comes from the `JWT_SECRET` env var via `${jwt.secret}` with **no fallback** — `application.properties` is committed, so a literal default would be a published key. The app won't start without it.
+- **No keystore or other private key in the repo.** A 2018 `tomcat.keystore` with a weak password
+  was removed after SonarCloud flagged it. If HTTPS is ever needed, put it in a proxy in front of
+  the app, or supply the keystore at runtime.
 - Passwords use `DelegatingPasswordEncoder` (`{bcrypt}` prefix), so migrating to argon2 later is a rehash-on-login, not a schema migration. `staff.password` is widened to `VARCHAR(255)` by `database-model/auth-fixture.sql`.
 
 Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce them:
@@ -123,7 +169,7 @@ Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce th
 `mvn clean verify` — tests start a throwaway `mysql:8.0.46` Testcontainer seeded from `database-model/` (`AbstractIntegrationTest`), so they never touch the local dev DB. Docker must be running.
 
 - The container is a **static field**, not a `@Bean`: Spring caches one context per distinct test configuration, and a bean would reload the 3.4MB dump per context.
-- Init scripts run in **alphabetical** order inside the container, hence the `01-`/`02-`/`03-` prefixes.
+- Init scripts run in **alphabetical** order inside the container, hence the numeric prefixes.
 - Resource tests use `@WithMockUser`; `AuthRestControllerTest` is the one test exercising real credentials and a real signed token.
 
-No CI is configured — `.travis.yml` was deleted (Travis's OSS tier is gone, and it had silently been loading a fixture that could not satisfy the tests).
+No CI builds or tests the code — `.travis.yml` was deleted (Travis's OSS tier is gone, and it had silently been loading a fixture that could not satisfy the tests), so run `mvn clean verify` before pushing. GitHub does run CodeQL and SonarCloud on every pull request, and SonarCloud fails it on any new bug or vulnerability.

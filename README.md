@@ -12,8 +12,11 @@ REST API secured with JWT bearer tokens, authenticating against the Sakila `staf
 
 ## Database
 
+MySQL 8 is required: 5.7 quietly accepts writes that 8 rejects. The port and passwords below
+are examples.
+
 ```
-docker run --name sakila-db -p 3310:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e MYSQL_USER=travis -e MYSQL_PASSWORD=my-secret-pw -e TZ='America/Lima' -d mysql:5.7 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
+docker run --name sakila-db -p 3312:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e TZ='America/Lima' -d mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
 ```
 
 ```
@@ -27,6 +30,10 @@ Load the scripts from `database-model/` **in this order**:
 | 1 | `sakila-schema.sql` | Schema, views, triggers, stored routines (vendored from Oracle) |
 | 2 | `sakila-data.sql` | Full sample data (vendored from Oracle) |
 | 3 | `auth-fixture.sql` | Widens `staff.password`, adds a unique username index, seeds logins |
+| 4 | `reservation.sql` | Adds the `reservation` table used to rent a DVD |
+
+Then create the application account with the snippet at the top of `database-model/queries.sql`.
+It has no password, to match `application.properties`.
 
 ## Running
 
@@ -38,7 +45,39 @@ export JWT_SECRET=$(openssl rand -base64 48)
 mvn spring-boot:run
 ```
 
-API on `8181`, actuator on `127.0.0.1:8182`.
+API on `8181`, actuator on `8182`. The actuator listens only on the host in
+`management.server.address`; on another machine, set it to `127.0.0.1`.
+
+### Running the "prod" stack
+
+`compose.yaml` runs the packaged API with its own database, next to the development setup.
+It needs Docker only, no JDK or Maven.
+
+```bash
+cp .env.example .env            # first time only: fill in the three values
+docker compose up -d --build --wait
+```
+
+After a code change, build first and then start. `up --build` alone has been seen to build the
+new image and leave the old container running:
+
+```bash
+docker compose build
+docker compose up -d --wait
+```
+
+API on `8281`, actuator health on `8283`. The database has no published port, so only the API
+can reach it. To run a query yourself:
+
+```bash
+docker compose exec db mysql -usakila -p sakila
+```
+
+`docker compose down` stops it and keeps the data. `docker compose down -v` **erases the data**,
+and the next start loads the sample database again. The scripts in `database-model/` and the
+database passwords in `.env` are only read on that first load.
+
+It is "prod-like", not production: no HTTPS, no backups, and it keeps the fixture logins below.
 
 ### Authenticating
 
@@ -74,7 +113,7 @@ Development fixture logins (from `auth-fixture.sql`, local use only):
 mvn clean verify
 ```
 
-Tests start a throwaway `mysql:5.7.44` container seeded from `database-model/`, so they
+Tests start a throwaway `mysql:8.0.46` container seeded from `database-model/`, so they
 never touch the local development database and cannot drift. Docker must be running; no
 other setup is required.
 
