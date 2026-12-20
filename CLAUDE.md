@@ -79,7 +79,14 @@ config/      → security / OAuth2 config
 
 Key conventions to preserve when touching this code:
 
-- **Business layer always returns HATEOAS types** (`EntityModel<T>` / `CollectionModel<T>`), not raw DTOs — see `CustomerBusiness`/`FilmBusiness` and their `*ModelAssembler` (e.g. `CustomerModelAssembler`) which builds `self`/collection links via `WebMvcLinkBuilder.linkTo(methodOn(...))`. Follow this pattern for any new resource.
+- **Business layer always returns HATEOAS types** (`EntityModel<T>` / `PagedModel<EntityModel<T>>`), not raw DTOs. For a new resource:
+  - one `XModelAssembler` in `business/` builds the item links (`self`, collection, related) via `WebMvcLinkBuilder`;
+  - the business impl has a private `toModel(entity)` (ModelMapper, then assembler) used by every method;
+  - lists go through an injected `PagedResourcesAssembler<Entity>`, which adds `first`/`prev`/`next`/`last`. Never return a raw `Page`: its JSON shape is not guaranteed and Spring logs a warning;
+  - `@Relation` on the DTO names the list, otherwise it leaks the class name (`customerDTOList`);
+  - the controller's `Pageable` carries `@SortDefault("<id>")`, because paging without an ORDER BY may repeat or skip rows.
+  - `GET /actors/{id}/films` is an unpaged `CollectionModel` on purpose: one actor has a few dozen films at most.
+- **Responses are HAL** (`application/hal+json`): rows in `_embedded.<rel>`, totals in `page`. An empty page is a 200 without `_embedded`, not a 204. `POST` returns 201, `Location` and the created item.
 - **Entity ↔ DTO mapping goes through the shared `ModelMapper` bean** (configured in `SakilaApplication` with `STRICT` matching + skip-null), injected into business impls — don't hand-roll mapping code.
 - **"Not found" is a per-entity exception + per-entity `@RestControllerAdvice`** (`XNotFoundException` / `XNotFoundAdvice`), not a single generic handler. `ResourceNotFoundException`/`OperationNotAllowedException` are the two generic exceptions used for cross-cutting cases (e.g. rejecting a payload that sets an ID on create).
 - **JPA enum columns use an `AttributeConverter`**, not `@Enumerated` — see `Rating` + `RatingConverter` (maps enum ↔ the short DB code like `"PG-13"`) and `YearConverter`. Mirror this for new enum-backed columns.

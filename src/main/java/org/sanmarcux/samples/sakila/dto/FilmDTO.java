@@ -3,6 +3,7 @@ package org.sanmarcux.samples.sakila.dto;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.sanmarcux.samples.sakila.dao.model.Rating;
+import org.springframework.hateoas.server.core.Relation;
 
 import java.math.BigDecimal;
 import java.time.Year;
@@ -12,6 +13,7 @@ import java.time.Year;
  *
  * @author Cesardl
  */
+@Relation(collectionRelation = "films", itemRelation = "film")
 public class FilmDTO {
 
     private Integer filmId;

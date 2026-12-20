@@ -5,9 +5,11 @@ import org.sanmarcux.samples.sakila.business.CustomerBusiness;
 import org.sanmarcux.samples.sakila.dto.CustomerDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.hateoas.CollectionModel;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.SortDefault;
 import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.IanaLinkRelations;
+import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -31,9 +33,9 @@ public class CustomerRestController {
     // Aggregate root
     // tag::get-aggregate-root[]
     @GetMapping
-    public CollectionModel<EntityModel<CustomerDTO>> all() {
+    public PagedModel<EntityModel<CustomerDTO>> all(@SortDefault("customerId") final Pageable pageable) {
         LOG.info("Invoking Rest Service listCustomers");
-        return business.findAll();
+        return business.findAll(pageable);
     }
     // end::get-aggregate-root[]
 

@@ -16,18 +16,19 @@ Authorization: Bearer {{auth_token}}
 > {%
     // IntelliJ returns response.body parsed on some versions and raw on others.
     var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
-    client.test("200 JSON", function () {
+    client.test("200 HAL", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
-        client.assert(response.contentType.mimeType === "application/json", "expected JSON");
+        client.assert(response.contentType.mimeType === "application/hal+json", "expected HAL");
     });
 
     client.test("page is honoured", function () {
-        client.assert(body.content.length === 3,
-            "expected 3 rows, got " + body.content.length);
+        client.assert(body._embedded.films.length === 3,
+            "expected 3 rows, got " + body._embedded.films.length);
+        client.assert(body._links.next !== undefined, "no next link on the first page");
     });
 
     client.test("film 1 is ACADEMY DINOSAUR", function () {
-        var first = body.content[0];
+        var first = body._embedded.films[0];
         client.assert(first.filmId === 1 && first.title === "ACADEMY DINOSAUR",
             "unexpected first row: " + JSON.stringify(first));
         client.assert(first.language.name === "English", "language was not resolved");
@@ -35,9 +36,9 @@ Authorization: Bearer {{auth_token}}
 
     // Stock sakila-data.sql ships exactly 1000 films. Anything above that is left over
     // from a POST that was never cleaned up - there is no DELETE /films to undo one.
-    if (body.totalElements !== 1000) {
-        client.log("WARNING: " + body.totalElements + " films, expected 1000. "
-            + (body.totalElements - 1000) + " leftover row(s) from past create runs.");
+    if (body.page.totalElements !== 1000) {
+        client.log("WARNING: " + body.page.totalElements + " films, expected 1000. "
+            + (body.page.totalElements - 1000) + " leftover row(s) from past create runs.");
     }
 %}
 
@@ -51,8 +52,8 @@ Authorization: Bearer {{auth_token}}
     var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
     client.test("desc sort puts ZORRO ARK first", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
-        client.assert(body.content[0].title === "ZORRO ARK",
-            "sort ignored - got " + body.content[0].title);
+        client.assert(body._embedded.films[0].title === "ZORRO ARK",
+            "sort ignored - got " + body._embedded.films[0].title);
     });
 %}
 
@@ -66,6 +67,8 @@ Authorization: Bearer {{auth_token}}
     client.test("200 with film 1", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
         client.assert(body.title === "ACADEMY DINOSAUR", "wrong film");
+        client.assert(body._links.self !== undefined, "no self link");
+        client.assert(body._links.films !== undefined, "no collection link");
         client.assert(body.rating === "PARENTAL_GUIDANCE_SUGGESTED",
             "rating serialised as " + body.rating
             + " - RatingConverter maps the DB code, JSON uses the enum name");

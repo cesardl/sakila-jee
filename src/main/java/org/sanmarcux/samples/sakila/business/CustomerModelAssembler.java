@@ -18,6 +18,6 @@ public class CustomerModelAssembler implements RepresentationModelAssembler<Cust
 
         return EntityModel.of(customer, //
                 linkTo(methodOn(CustomerRestController.class).one(customer.getCustomerId())).withSelfRel(),
-                linkTo(methodOn(CustomerRestController.class).all()).withRel("customers"));
+                linkTo(CustomerRestController.class).withRel("customers"));
     }
 }
