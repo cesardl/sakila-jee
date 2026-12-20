@@ -40,7 +40,9 @@ Load `database-model/` scripts **in this order** — `sakila-schema.sql`, then `
 
 `auth-fixture.sql` replaced the old `data.sql`, which was a Travis-era minimal extraction whose rows now collide with the full dump.
 
-The committed config points at `jdbc:mysql://localhost:3312/sakila`; app on `8181`, actuator on `127.0.0.1:8182`. Ports again: config, not contract.
+The committed config points at `jdbc:mysql://localhost:3312/sakila`; app on `8181`, actuator on `8182`. Ports again: config, not contract.
+`management.server.address` is `cesardl-desktop`, this desktop's Tailscale name, so the second
+station can reach the actuator; use `127.0.0.1` on any other machine.
 
 ## "Prod" stack (Docker Compose)
 
@@ -55,6 +57,8 @@ the dev database. Settings come from environment variables and a gitignored `.en
 - **Do not add `useSSL=false` to the JDBC URL there.** With a password, login then fails on a freshly
   started server and works once MySQL has cached it, so it looks random.
 - **Keep the same `TZ` on both containers**, or due dates move by a day.
+- **Update with `docker compose build`, then `docker compose up -d --wait`.** `up -d --build` alone
+  built the new image but kept the old container running (Docker Desktop, containerd image store).
 - The actuator is published without authentication. That is fine while only `/health` is exposed.
 
 ## Common commands
@@ -148,6 +152,9 @@ JWT bearer tokens, all wired in `config/WebSecurityConfiguration.java`:
 - `POST /auth/token` (`controller/AuthRestController`) authenticates against the `staff` table and returns an HS256 token; every other endpoint requires `Authorization: Bearer <token>`.
 - Signing uses Spring Security's own Nimbus support (`spring-boot-starter-security-oauth2-resource-server`) — **no third-party JWT library**. Note the Boot 4 starter rename: `spring-boot-starter-oauth2-resource-server` is deprecated.
 - The signing key comes from the `JWT_SECRET` env var via `${jwt.secret}` with **no fallback** — `application.properties` is committed, so a literal default would be a published key. The app won't start without it.
+- **No keystore or other private key in the repo.** A 2018 `tomcat.keystore` with a weak password
+  was removed after SonarCloud flagged it. If HTTPS is ever needed, put it in a proxy in front of
+  the app, or supply the keystore at runtime.
 - Passwords use `DelegatingPasswordEncoder` (`{bcrypt}` prefix), so migrating to argon2 later is a rehash-on-login, not a schema migration. `staff.password` is widened to `VARCHAR(255)` by `database-model/auth-fixture.sql`.
 
 Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce them:
@@ -165,4 +172,4 @@ Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce th
 - Init scripts run in **alphabetical** order inside the container, hence the numeric prefixes.
 - Resource tests use `@WithMockUser`; `AuthRestControllerTest` is the one test exercising real credentials and a real signed token.
 
-No CI is configured — `.travis.yml` was deleted (Travis's OSS tier is gone, and it had silently been loading a fixture that could not satisfy the tests).
+No CI builds or tests the code — `.travis.yml` was deleted (Travis's OSS tier is gone, and it had silently been loading a fixture that could not satisfy the tests), so run `mvn clean verify` before pushing. GitHub does run CodeQL and SonarCloud on every pull request, and SonarCloud fails it on any new bug or vulnerability.

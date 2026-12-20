@@ -4,8 +4,8 @@ Two layers, deliberately different in what they touch:
 
 | Layer | Runs on | Database | Safe to re-run |
 |---|---|---|---|
-| `mvn clean verify` (JUnit + MockMvc) | CI / any machine with Docker | throwaway Testcontainer | yes, always |
-| `http/*.http` (IntelliJ HTTP Client) | a running app you point at | your **real dev DB** | mostly — see [Destructive files](#destructive-files) |
+| `mvn clean verify` (JUnit + MockMvc) | any machine with Docker | throwaway Testcontainer | yes, always |
+| `http/*.http` (IntelliJ HTTP Client) | a running app you point at | your **real dev DB**, or the Compose stack's own (`prod`) | mostly — see [Destructive files](#destructive-files) |
 
 The JUnit layer is the gate. The `.http` layer is for exploring the live API and for
 checking things MockMvc cannot see: real network status codes, CORS headers, the
@@ -49,8 +49,10 @@ Docker must be running. If this is red, do not bother with the `.http` files.
 ## 2. Start the app
 
 ```powershell
-mvn spring-boot:run     # API on 8181, actuator on 127.0.0.1:8182
+mvn spring-boot:run     # API on 8181, actuator on 8182
 ```
+
+Or start the Docker Compose stack (see the main README) and pick the `prod` environment.
 
 ## 3. Run the `.http` files
 
@@ -61,7 +63,7 @@ Order matters only in that each file logs in first. Any file can be run standalo
 |---|---|---|---|
 | `auth.http` | 11 | no | the API is closed by default and signatures are verified |
 | `actors.http` | 15 | yes, self-cleaning | HAL links, pagination, relationships, full CRUD lifecycle |
-| `films.http` | 9 | no | HAL links, pagination, sorting, rejection cases |
+| `films.http` | 10 | no | HAL links, pagination, sorting, rejection cases |
 | `customers.http` | 10 | yes, self-cleaning | HAL links, pagination, CRUD lifecycle |
 | `films-write.http` | 3 | **yes, permanent** | film creation — see below |
 | `rentals.http` | 12 | **yes, permanent** | the whole rental flow, and that retries do not rent or charge twice |
@@ -153,12 +155,8 @@ on the day it changes.
 ## 6. Database drift
 
 `films.http` and `customers.http` log a WARNING (not a failure) when row counts drift
-from the stock dump. Current state of the dev DB on 3312:
-
-| Table | Expected | Actual | Drift |
-|---|---|---|---|
-| `film` | 1000 | 1009 | 1 `HTTPCLIENT`, 8 older probes |
-| `customer` | 599 | 609 | 6 `HTTPCLIENT`, 4 older probes |
+from the stock dump of 1000 films and 599 customers. The dev DB on 3312 had no drift when
+last checked (2026-12-20). If the counts grow, find and remove the probes:
 
 ```sql
 -- probes from this suite
