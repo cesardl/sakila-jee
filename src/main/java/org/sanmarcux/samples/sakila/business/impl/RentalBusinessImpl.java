@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
@@ -36,8 +37,9 @@ public class RentalBusinessImpl implements RentalBusiness {
     private final RentalModelAssembler assembler;
     private final PagedResourcesAssembler<Rental> pagedAssembler;
     private final ModelMapper modelMapper;
+    private final Clock clock;
 
-    public RentalBusinessImpl(RentalRepository rentalRepository, PaymentRepository paymentRepository, StaffRepository staffRepository, LateFeePolicy lateFeePolicy, RentalModelAssembler assembler, PagedResourcesAssembler<Rental> pagedAssembler, ModelMapper modelMapper) {
+    public RentalBusinessImpl(RentalRepository rentalRepository, PaymentRepository paymentRepository, StaffRepository staffRepository, LateFeePolicy lateFeePolicy, RentalModelAssembler assembler, PagedResourcesAssembler<Rental> pagedAssembler, ModelMapper modelMapper, Clock clock) {
         this.rentalRepository = rentalRepository;
         this.paymentRepository = paymentRepository;
         this.staffRepository = staffRepository;
@@ -45,6 +47,7 @@ public class RentalBusinessImpl implements RentalBusiness {
         this.assembler = assembler;
         this.pagedAssembler = pagedAssembler;
         this.modelMapper = modelMapper;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -69,7 +72,7 @@ public class RentalBusinessImpl implements RentalBusiness {
         // The query owns the order (by title, as in the Sakila manual), so drop any ?sort=.
         Pageable unsorted = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
         return pagedAssembler.toModel(
-                rentalRepository.findOverdue(customerId, LocalDate.now().atStartOfDay(), unsorted), this::toModel);
+                rentalRepository.findOverdue(customerId, LocalDate.now(clock).atStartOfDay(), unsorted), this::toModel);
     }
 
     // The row lock makes a double click wait for the first request, so the second one finds the
@@ -82,9 +85,9 @@ public class RentalBusinessImpl implements RentalBusiness {
 
         if (rental.getReturnDate() == null) {
             // DATETIME has no fraction and MySQL rounds it, which could land in the future.
-            rental.setReturnDate(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS));
+            rental.setReturnDate(LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS));
 
-            BigDecimal fee = lateFeePolicy.fee(rental, LocalDate.now());
+            BigDecimal fee = lateFeePolicy.fee(rental, LocalDate.now(clock));
             if (fee.signum() > 0) {
                 Payment payment = new Payment();
                 payment.setRental(rental);
@@ -104,7 +107,7 @@ public class RentalBusinessImpl implements RentalBusiness {
     }
 
     private EntityModel<RentalDTO> toModel(final Rental rental) {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock);
         RentalDTO dto = modelMapper.map(rental, RentalDTO.class);
         dto.setDueDate(lateFeePolicy.dueDate(rental));
         dto.setDaysLate(lateFeePolicy.daysLate(rental, today));

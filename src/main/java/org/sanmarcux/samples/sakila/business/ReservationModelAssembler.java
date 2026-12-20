@@ -9,6 +9,7 @@ import org.springframework.hateoas.EntityModel;
 import org.springframework.hateoas.server.RepresentationModelAssembler;
 import org.springframework.stereotype.Component;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
@@ -16,6 +17,12 @@ import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
 @Component
 public class ReservationModelAssembler implements RepresentationModelAssembler<ReservationDTO, EntityModel<ReservationDTO>> {
+
+    private final Clock clock;
+
+    public ReservationModelAssembler(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     public EntityModel<ReservationDTO> toModel(ReservationDTO reservation) {
@@ -26,7 +33,7 @@ public class ReservationModelAssembler implements RepresentationModelAssembler<R
 
         if (reservation.rentalId() != null) {
             model.add(linkTo(methodOn(RentalRestController.class).getRental(reservation.rentalId())).withRel("rental"));
-        } else if (reservation.expiresAt().isAfter(LocalDateTime.now())) {
+        } else if (reservation.expiresAt().isAfter(LocalDateTime.now(clock))) {
             model.add(linkTo(methodOn(ReservationRestController.class).getReservation(reservation.reservationId())).slash("rental").withRel("confirm"));
         }
         return model;

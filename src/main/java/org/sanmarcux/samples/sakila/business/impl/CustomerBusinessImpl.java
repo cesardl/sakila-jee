@@ -21,6 +21,7 @@ import org.springframework.hateoas.PagedModel;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 /**
@@ -37,15 +38,17 @@ public class CustomerBusinessImpl implements CustomerBusiness {
     private final CustomerModelAssembler assembler;
     private final PagedResourcesAssembler<Customer> pagedAssembler;
     private final ModelMapper modelMapper;
+    private final Clock clock;
 
     @Autowired
-    public CustomerBusinessImpl(CustomerRepository customerRepository, AddressRepository addressRepository, StoreRepository storeRepository, CustomerModelAssembler assembler, PagedResourcesAssembler<Customer> pagedAssembler, ModelMapper modelMapper) {
+    public CustomerBusinessImpl(CustomerRepository customerRepository, AddressRepository addressRepository, StoreRepository storeRepository, CustomerModelAssembler assembler, PagedResourcesAssembler<Customer> pagedAssembler, ModelMapper modelMapper, Clock clock) {
         this.customerRepository = customerRepository;
         this.addressRepository = addressRepository;
         this.storeRepository = storeRepository;
         this.assembler = assembler;
         this.pagedAssembler = pagedAssembler;
         this.modelMapper = modelMapper;
+        this.clock = clock;
     }
 
     @Override
@@ -74,7 +77,7 @@ public class CustomerBusinessImpl implements CustomerBusiness {
 
         // create_date is the one timestamp the schema does NOT default; last_update is
         // DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and is mapped read-only.
-        c.setCreateDate(LocalDateTime.now());
+        c.setCreateDate(LocalDateTime.now(clock));
 
         return toModel(customerRepository.save(c));
     }

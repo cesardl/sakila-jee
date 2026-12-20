@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -53,6 +54,7 @@ public class ReservationBusinessImpl implements ReservationBusiness {
     private final StaffRepository staffRepository;
     private final RentalBusiness rentalBusiness;
     private final ReservationModelAssembler assembler;
+    private final Clock clock;
 
     public ReservationBusinessImpl(ReservationRepository reservationRepository,
                                    InventoryRepository inventoryRepository,
@@ -62,7 +64,8 @@ public class ReservationBusinessImpl implements ReservationBusiness {
                                    FilmRepository filmRepository,
                                    StaffRepository staffRepository,
                                    RentalBusiness rentalBusiness,
-                                   ReservationModelAssembler assembler) {
+                                   ReservationModelAssembler assembler,
+                                   Clock clock) {
         this.reservationRepository = reservationRepository;
         this.inventoryRepository = inventoryRepository;
         this.rentalRepository = rentalRepository;
@@ -72,6 +75,7 @@ public class ReservationBusinessImpl implements ReservationBusiness {
         this.staffRepository = staffRepository;
         this.rentalBusiness = rentalBusiness;
         this.assembler = assembler;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -79,11 +83,11 @@ public class ReservationBusinessImpl implements ReservationBusiness {
     public EntityModel<AvailabilityDTO> availability(final Integer filmId, final String username) {
         Film film = resolveFilm(filmId);
         Integer storeId = resolveStaff(username).getStore().getStoreId();
-        int available = inventoryRepository.findFree(filmId, storeId, LocalDateTime.now()).size();
+        int available = inventoryRepository.findFree(filmId, storeId, LocalDateTime.now(clock)).size();
 
         EntityModel<AvailabilityDTO> model = EntityModel.of(
                 new AvailabilityDTO(filmId, film.getTitle(), storeId, available, film.getRentalRate(),
-                        film.getRentalDuration(), LocalDate.now().plusDays(film.getRentalDuration())),
+                        film.getRentalDuration(), LocalDate.now(clock).plusDays(film.getRentalDuration())),
                 linkTo(methodOn(FilmRestController.class).getFilm(filmId)).slash("availability").withSelfRel(),
                 linkTo(methodOn(FilmRestController.class).getFilm(filmId)).withRel("film"));
         if (available > 0) {
@@ -102,7 +106,7 @@ public class ReservationBusinessImpl implements ReservationBusiness {
         // The customer lock makes a double click wait, so it finds the first reservation.
         Customer customer = lockCustomerWhoMayRent(request.customerId());
         inventoryRepository.lockCopies(request.filmId(), storeId);
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
 
         List<Reservation> active = reservationRepository.findActive(request.customerId(), request.filmId(), storeId, now);
         if (!active.isEmpty()) {
@@ -138,7 +142,7 @@ public class ReservationBusinessImpl implements ReservationBusiness {
 
         Customer customer = lockCustomerWhoMayRent(reservation.getCustomer().getCustomerId());
         Inventory copy = inventoryRepository.lockCopy(reservation.getInventory().getInventoryId());
-        if (!reservation.getExpiresAt().isAfter(LocalDateTime.now())) {
+        if (!reservation.getExpiresAt().isAfter(LocalDateTime.now(clock))) {
             throw new RentalConflictException("The reservation has expired");
         }
 
@@ -170,7 +174,7 @@ public class ReservationBusinessImpl implements ReservationBusiness {
         if (!customer.isActive()) {
             throw new RentalConflictException("The customer is inactive");
         }
-        if (rentalRepository.countOverdue(customerId, LocalDate.now().atStartOfDay()) > 0) {
+        if (rentalRepository.countOverdue(customerId, LocalDate.now(clock).atStartOfDay()) > 0) {
             throw new RentalConflictException("The customer has overdue DVDs");
         }
         return customer;

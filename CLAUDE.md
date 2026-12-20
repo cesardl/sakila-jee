@@ -106,6 +106,9 @@ Key conventions to preserve when touching this code:
 - **Responses are HAL** (`application/hal+json`): rows in `_embedded.<rel>`, totals in `page`. An empty page is a 200 without `_embedded`, not a 204. `POST` returns 201, `Location` and the created item.
 - **Writes that can be retried answer 201 the first time and 200 after** (`Saved<T>`), with the same body. Actions on a known resource are `PUT` (`/reservations/{id}/rental`, `/rentals/{id}/return`).
 - **Entity ↔ DTO mapping goes through the shared `ModelMapper` bean** (configured in `SakilaApplication` with `STRICT` matching + skip-null), injected into business impls — don't hand-roll mapping code.
+- **Read dates and times from the injected `Clock` bean**, never a bare `LocalDate.now()` or
+  `LocalDateTime.now()`. It is the JVM's zone on purpose (see `SakilaApplication#clock`), so set
+  the zone with `TZ`, not in code. `Instant.now()` has no zone and is fine.
 - **"Not found" is a per-entity exception + per-entity `@RestControllerAdvice`** (`XNotFoundException` / `XNotFoundAdvice`), not a single generic handler. `ResourceNotFoundException`/`OperationNotAllowedException` are the two generic exceptions used for cross-cutting cases (e.g. rejecting a payload that sets an ID on create).
 - **JPA enum columns use an `AttributeConverter`**, not `@Enumerated` — see `Rating` + `RatingConverter` (maps enum ↔ the short DB code like `"PG-13"`) and `YearConverter`. Mirror this for new enum-backed columns.
 - Repositories are plain `JpaRepository` interfaces in `dao/`; custom queries (e.g. `FilmRepository.findAllByActor`) live there, not in the business layer.

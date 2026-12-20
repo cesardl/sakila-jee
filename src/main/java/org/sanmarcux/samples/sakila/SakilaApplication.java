@@ -13,6 +13,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
+import java.time.Clock;
+
 @SpringBootApplication
 public class SakilaApplication {
 
@@ -48,6 +50,14 @@ public class SakilaApplication {
                 .addMapping(r -> r.getCustomer().getAddress().getPhone(), RentalDTO::setCustomerPhone);
 
         return modelMapper;
+    }
+
+    // Business code reads the time from this bean, never from a bare now(). It has to be the
+    // JVM's zone: the JDBC driver converts LocalDateTime through that zone, so a clock in any
+    // other zone would save shifted times. Set the zone with TZ, as compose.yaml does.
+    @Bean
+    public Clock clock() {
+        return Clock.systemDefaultZone();
     }
 
     // CORS now lives in WebSecurityConfiguration#corsConfigurationSource. A hand-rolled
