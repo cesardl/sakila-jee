@@ -42,6 +42,21 @@ Load `database-model/` scripts **in this order** — `sakila-schema.sql`, then `
 
 The committed config points at `jdbc:mysql://localhost:3312/sakila`; app on `8181`, actuator on `127.0.0.1:8182`. Ports again: config, not contract.
 
+## "Prod" stack (Docker Compose)
+
+`compose.yaml` runs the packaged API (`8281`, actuator `8283`) and a private MySQL, separate from
+the dev database. Settings come from environment variables and a gitignored `.env`;
+`application.properties` is not changed for it.
+
+- **A new script in `database-model/` has to be added in three places**: the load order above,
+  `AbstractIntegrationTest` and `compose.yaml`. An existing `db-data` volume will not pick it up.
+- **The database health check must use `-h 127.0.0.1`.** While the scripts load, MySQL already
+  answers on its socket.
+- **Do not add `useSSL=false` to the JDBC URL there.** With a password, login then fails on a freshly
+  started server and works once MySQL has cached it, so it looks random.
+- **Keep the same `TZ` on both containers**, or due dates move by a day.
+- The actuator is published without authentication. That is fine while only `/health` is exposed.
+
 ## Common commands
 
 ```

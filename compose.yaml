@@ -1,0 +1,61 @@
+# "prod" stack: the packaged API plus a database that only the API can reach.
+# Development keeps using its own MySQL container; see README.md.
+name: sakila
+
+services:
+  db:
+    image: mysql:8.0.46
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --log_bin_trust_function_creators=1
+    restart: unless-stopped
+    environment:
+      TZ: America/Lima
+      MYSQL_DATABASE: sakila
+      MYSQL_USER: sakila
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set it in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set it in .env}
+    # No "ports" on purpose: the database is not reachable from outside this stack.
+    volumes:
+      - db-data:/var/lib/mysql
+      # Run in alphabetical order, and only when db-data is first created.
+      - ./database-model/sakila-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database-model/sakila-data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      - ./database-model/auth-fixture.sql:/docker-entrypoint-initdb.d/03-auth-fixture.sql:ro
+      - ./database-model/reservation.sql:/docker-entrypoint-initdb.d/04-reservation.sql:ro
+    healthcheck:
+      # Over the network, not the socket: while the scripts load, MySQL already answers on
+      # the socket, and the API would start against a half-loaded database.
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 60
+
+  api:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8281:8181"
+      - "8283:8182"
+    environment:
+      # Same zone as the database. A container defaults to UTC, which moves due dates by a day.
+      TZ: America/Lima
+      # No useSSL=false here: without TLS, MySQL 8 refuses a password login after each restart.
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/sakila?serverTimezone=America/Lima
+      SPRING_DATASOURCE_USERNAME: sakila
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set it in .env}
+      SPRING_JPA_SHOW_SQL: "false"
+      MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
+      JWT_SECRET: ${JWT_SECRET:?set it in .env}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8182/actuator/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+volumes:
+  db-data:

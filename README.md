@@ -41,6 +41,29 @@ mvn spring-boot:run
 
 API on `8181`, actuator on `127.0.0.1:8182`.
 
+### Running the "prod" stack
+
+`compose.yaml` runs the packaged API with its own database, next to the development setup.
+It needs Docker only, no JDK or Maven.
+
+```bash
+cp .env.example .env            # first time only: fill in the three values
+docker compose up -d --build --wait
+```
+
+API on `8281`, actuator health on `8283`. The database has no published port, so only the API
+can reach it. To run a query yourself:
+
+```bash
+docker compose exec db mysql -usakila -p sakila
+```
+
+`docker compose down` stops it and keeps the data. `docker compose down -v` **erases the data**,
+and the next start loads the sample database again. The scripts in `database-model/` and the
+database passwords in `.env` are only read on that first load.
+
+It is "prod-like", not production: no HTTPS, no backups, and it keeps the fixture logins below.
+
 ### Authenticating
 
 ```bash

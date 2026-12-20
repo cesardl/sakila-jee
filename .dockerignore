@@ -1,0 +1,4 @@
+# Allow-list: credentials (.env, http-client.private.env.json) never reach the build.
+*
+!pom.xml
+!src

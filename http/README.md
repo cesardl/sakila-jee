@@ -31,6 +31,10 @@ Dev DB (MySQL 8.0 on `3312`) must be up and seeded, in this order:
 Credentials live in `http-client.private.env.json`, which is gitignored. If it is
 missing, copy the shape from `http-client.env.json` and add `username`/`password`.
 
+Pick the environment when you run a file: `local` and `desktop` use the dev app and dev DB, and
+`prod` uses the Docker Compose stack on `8281`, which has its own database. `prod` needs its own
+`password` entry in the private file.
+
 ---
 
 ## 1. Run the JUnit layer first
