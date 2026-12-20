@@ -18,8 +18,8 @@ Authorization: Bearer {{auth_token}}
 > {%
     client.test("200 with the token", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
-        client.assert(response.contentType.mimeType === "application/json",
-            "expected JSON, got " + response.contentType.mimeType);
+        client.assert(response.contentType.mimeType === "application/hal+json",
+            "expected HAL, got " + response.contentType.mimeType);
     });
 %}
 
