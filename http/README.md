@@ -21,7 +21,7 @@ $env:JWT_SECRET = "<at least 32 bytes>"           # no default; app will not sta
 ```
 
 Dev DB (MySQL 8.0 on `3312`) must be up and seeded, in this order:
-`sakila-schema.sql` → `sakila-data.sql` → `auth-fixture.sql`.
+`sakila-schema.sql` → `sakila-data.sql` → `auth-fixture.sql` → `reservation.sql`.
 
 > **Re-run `auth-fixture.sql` before using this suite.** It now seeds a `disabled`
 > staff row (`active = 0`) that test 8b in `auth.http` depends on. The file is
@@ -39,7 +39,7 @@ missing, copy the shape from `http-client.env.json` and add `username`/`password
 mvn clean verify
 ```
 
-33 tests, Testcontainers pulls `mysql:8.0.46` and seeds it from `database-model/`.
+Testcontainers pulls `mysql:8.0.46` and seeds it from `database-model/`.
 Docker must be running. If this is red, do not bother with the `.http` files.
 
 ## 2. Start the app
@@ -60,6 +60,7 @@ Order matters only in that each file logs in first. Any file can be run standalo
 | `films.http` | 9 | no | HAL links, pagination, sorting, rejection cases |
 | `customers.http` | 10 | yes, self-cleaning | HAL links, pagination, CRUD lifecycle |
 | `films-write.http` | 3 | **yes, permanent** | film creation — see below |
+| `rentals.http` | 12 | **yes, permanent** | the whole rental flow, and that retries do not rent or charge twice |
 
 ### Destructive files
 
@@ -70,6 +71,8 @@ so nothing it creates can be undone through the API. Clean up in SQL afterwards:
 DELETE FROM film_text WHERE title LIKE 'HTTPCLIENT PROBE%';
 DELETE FROM film      WHERE title LIKE 'HTTPCLIENT PROBE%';
 ```
+
+`rentals.http` leaves one returned rental with its payment per run, for customer 3.
 
 `actors.http` and `customers.http` each end with a delete + a 404 check, so they clean
 up after themselves. If the final 404 fails, a probe row survived — remove it before it

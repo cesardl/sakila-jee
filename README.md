@@ -27,6 +27,7 @@ Load the scripts from `database-model/` **in this order**:
 | 1 | `sakila-schema.sql` | Schema, views, triggers, stored routines (vendored from Oracle) |
 | 2 | `sakila-data.sql` | Full sample data (vendored from Oracle) |
 | 3 | `auth-fixture.sql` | Widens `staff.password`, adds a unique username index, seeds logins |
+| 4 | `reservation.sql` | Adds the `reservation` table used to rent a DVD |
 
 ## Running
 

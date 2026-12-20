@@ -36,7 +36,7 @@ The snippet explains how to switch to a real password if you want one, including
 Connector/J converts `TIMESTAMP` columns through the connection zone, so a mismatch between the dev
 server and the test container makes timestamps differ by the offset in one environment only.
 
-Load `database-model/` scripts **in this order** — `sakila-schema.sql`, then `sakila-data.sql`, then `auth-fixture.sql`. The first two are vendored from Oracle (own copyright header) — don't edit them; put schema changes in `auth-fixture.sql` or a new script. `sakila.mwb` is the MySQL Workbench model, kept in sync manually.
+Load `database-model/` scripts **in this order** — `sakila-schema.sql`, then `sakila-data.sql`, then `auth-fixture.sql`, then `reservation.sql`. The first two are vendored from Oracle (own copyright header) — don't edit them; put schema changes in `auth-fixture.sql` or a new script. `sakila.mwb` is the MySQL Workbench model, kept in sync manually.
 
 `auth-fixture.sql` replaced the old `data.sql`, which was a Travis-era minimal extraction whose rows now collide with the full dump.
 
@@ -87,6 +87,7 @@ Key conventions to preserve when touching this code:
   - the controller's `Pageable` carries `@SortDefault("<id>")`, because paging without an ORDER BY may repeat or skip rows.
   - `GET /actors/{id}/films` is an unpaged `CollectionModel` on purpose: one actor has a few dozen films at most.
 - **Responses are HAL** (`application/hal+json`): rows in `_embedded.<rel>`, totals in `page`. An empty page is a 200 without `_embedded`, not a 204. `POST` returns 201, `Location` and the created item.
+- **Writes that can be retried answer 201 the first time and 200 after** (`Saved<T>`), with the same body. Actions on a known resource are `PUT` (`/reservations/{id}/rental`, `/rentals/{id}/return`).
 - **Entity ↔ DTO mapping goes through the shared `ModelMapper` bean** (configured in `SakilaApplication` with `STRICT` matching + skip-null), injected into business impls — don't hand-roll mapping code.
 - **"Not found" is a per-entity exception + per-entity `@RestControllerAdvice`** (`XNotFoundException` / `XNotFoundAdvice`), not a single generic handler. `ResourceNotFoundException`/`OperationNotAllowedException` are the two generic exceptions used for cross-cutting cases (e.g. rejecting a payload that sets an ID on create).
 - **JPA enum columns use an `AttributeConverter`**, not `@Enumerated` — see `Rating` + `RatingConverter` (maps enum ↔ the short DB code like `"PG-13"`) and `YearConverter`. Mirror this for new enum-backed columns.
@@ -101,6 +102,24 @@ Key conventions to preserve when touching this code:
   `CustomerBusinessImpl.resolveStore`/`resolveAddress`, which 404 on an unknown id) and let
   `@Valid` + `@NotNull` reject what is genuinely required. Boxed types on optional flags:
   `CustomerDTO.active` is a `Boolean` so that "absent" means the column default rather than `false`.
+
+## Renting
+
+Flow: `GET /films?title=` → `GET /films/{id}/availability` → `POST /reservations` →
+`PUT /reservations/{id}/rental` → `PUT /rentals/{id}/return`, with `GET /rentals/overdue` for debts.
+
+- **No transaction spans two requests.** The `reservation` row connects them: it holds a copy for 10
+  minutes, and expired rows are ignored rather than cleaned up.
+- **Lock first, check in a separate statement, under `READ_COMMITTED`.** Under MySQL's default
+  `REPEATABLE_READ`, or with the check inside the locking query, a request that waited for a lock can
+  still see the data from before the wait. The race tests in `ReservationRestControllerTest` cover it.
+- **Lock order is reservation, customer, copy.** Keep it, or two requests can deadlock.
+- **Do not call `get_customer_balance`.** It returns `DECIMAL(5,2)` and fails once a 2005 sample rental
+  is returned. `LateFeePolicy` charges $1 per day late, capped at the replacement cost.
+- **The store and staff member come from the login**, never from the payload. The price comes from the film.
+- `rental_date` and `payment_date` are set by insert triggers, hence `@CurrentTimestamp`, which reads
+  the value back.
+- Broken rules throw `RentalConflictException` → 409 with the reason as the body.
 
 ## Security
 
@@ -123,7 +142,7 @@ Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce th
 `mvn clean verify` — tests start a throwaway `mysql:8.0.46` Testcontainer seeded from `database-model/` (`AbstractIntegrationTest`), so they never touch the local dev DB. Docker must be running.
 
 - The container is a **static field**, not a `@Bean`: Spring caches one context per distinct test configuration, and a bean would reload the 3.4MB dump per context.
-- Init scripts run in **alphabetical** order inside the container, hence the `01-`/`02-`/`03-` prefixes.
+- Init scripts run in **alphabetical** order inside the container, hence the numeric prefixes.
 - Resource tests use `@WithMockUser`; `AuthRestControllerTest` is the one test exercising real credentials and a real signed token.
 
 No CI is configured — `.travis.yml` was deleted (Travis's OSS tier is gone, and it had silently been loading a fixture that could not satisfy the tests).
