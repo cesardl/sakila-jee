@@ -91,6 +91,21 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
+    public void searchByTitleIgnoresCaseAndKeepsTheFilterInTheLinks() throws Exception {
+        mockMvc.perform(get("/films?title=dino&size=1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$._embedded.films[0].title", containsString("DINO")))
+                .andExpect(jsonPath("$.page.totalElements", allOf(greaterThan(1), lessThan(20))))
+                .andExpect(jsonPath("$._links.next.href", containsString("title=dino")));
+
+        mockMvc.perform(get("/films?title=no-such-film"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page.totalElements", is(0)));
+
+        mockMvc.perform(get("/films?sort=nope")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     public void filmNotFound() throws Exception {
         mockMvc.perform(get("/films/2000")).andExpect(status().isNotFound());
     }

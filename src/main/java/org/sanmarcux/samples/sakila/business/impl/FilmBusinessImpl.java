@@ -58,8 +58,10 @@ public class FilmBusinessImpl implements FilmBusiness {
     }
 
     @Override
-    public PagedModel<EntityModel<FilmDTO>> list(final Pageable pageable) {
-        return pagedAssembler.toModel(filmRepository.findAll(pageable), this::toModel);
+    public PagedModel<EntityModel<FilmDTO>> list(final String title, final Pageable pageable) {
+        // An empty title matches every film, so the filter needs no second code path. Case is
+        // ignored by the column collation.
+        return pagedAssembler.toModel(filmRepository.findByTitleContaining(title, pageable), this::toModel);
     }
 
     @Override

@@ -13,7 +13,7 @@ import org.springframework.hateoas.PagedModel;
  */
 public interface FilmBusiness {
 
-    PagedModel<EntityModel<FilmDTO>> list(Pageable pageable);
+    PagedModel<EntityModel<FilmDTO>> list(String title, Pageable pageable);
 
     EntityModel<FilmDTO> create(FilmDTO payload);
 

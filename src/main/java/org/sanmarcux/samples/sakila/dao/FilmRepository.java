@@ -24,9 +24,8 @@ public interface FilmRepository extends JpaRepository<Film, Integer> {
      * paginated query Hibernate resolves that association with a follow-up select per
      * distinct language on the page rather than joining it. The graph makes it a join.
      */
-    @Override
     @EntityGraph(attributePaths = "languageByLanguageId")
-    Page<Film> findAll(Pageable pageable);
+    Page<Film> findByTitleContaining(String title, Pageable pageable);
 
     @Query(value = "select f.* from film f inner join film_actor fa on f.film_id = fa.film_id where fa.actor_id = :actorId", nativeQuery = true)
     List<Film> findAllByActor(@Param("actorId") Integer actorId);

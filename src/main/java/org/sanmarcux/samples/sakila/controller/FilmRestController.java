@@ -35,10 +35,11 @@ public class FilmRestController {
     // The default sort is what makes paging safe: without an ORDER BY, MySQL may repeat or
     // skip rows between one page and the next.
     @GetMapping
-    public PagedModel<EntityModel<FilmDTO>> listFilms(@SortDefault("filmId") final Pageable pageable) {
+    public PagedModel<EntityModel<FilmDTO>> listFilms(@RequestParam(defaultValue = "") final String title,
+                                                  @SortDefault("filmId") final Pageable pageable) {
         LOG.info("Invoking Rest Service listFilms");
 
-        return filmBusiness.list(pageable);
+        return filmBusiness.list(title, pageable);
     }
 
     @PostMapping
