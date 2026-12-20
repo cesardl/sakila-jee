@@ -3,8 +3,11 @@ package org.sanmarcux.samples.sakila.dao.model;
 // Generated 20/10/2012 11:23:03 AM by Hibernate Tools 3.4.0.CR1
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.CurrentTimestamp;
+import org.hibernate.generator.EventType;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Date;
 
 import static jakarta.persistence.GenerationType.IDENTITY;
@@ -25,14 +28,14 @@ public class Payment implements java.io.Serializable {
     private Customer customer;
     private Rental rental;
     private BigDecimal amount;
-    private Date paymentDate;
+    private LocalDateTime paymentDate;
     private Date lastUpdate;
 
     public Payment() {
     }
 
     public Payment(Staff staff, Customer customer, BigDecimal amount,
-                   Date paymentDate, Date lastUpdate) {
+                   LocalDateTime paymentDate, Date lastUpdate) {
         this.staff = staff;
         this.customer = customer;
         this.amount = amount;
@@ -41,7 +44,7 @@ public class Payment implements java.io.Serializable {
     }
 
     public Payment(Staff staff, Customer customer, Rental rental,
-                   BigDecimal amount, Date paymentDate, Date lastUpdate) {
+                   BigDecimal amount, LocalDateTime paymentDate, Date lastUpdate) {
         this.staff = staff;
         this.customer = customer;
         this.rental = rental;
@@ -100,12 +103,14 @@ public class Payment implements java.io.Serializable {
         this.amount = amount;
     }
 
+    // Set by a trigger, same as rental.rental_date.
+    @CurrentTimestamp(event = EventType.INSERT)
     @Column(name = "payment_date", nullable = false, length = 19)
-    public Date getPaymentDate() {
+    public LocalDateTime getPaymentDate() {
         return this.paymentDate;
     }
 
-    public void setPaymentDate(Date paymentDate) {
+    public void setPaymentDate(LocalDateTime paymentDate) {
         this.paymentDate = paymentDate;
     }
 

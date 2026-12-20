@@ -3,7 +3,10 @@ package org.sanmarcux.samples.sakila.dao.model;
 // Generated 20/10/2012 11:23:03 AM by Hibernate Tools 3.4.0.CR1
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.CurrentTimestamp;
+import org.hibernate.generator.EventType;
 
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
 
@@ -22,8 +25,8 @@ public class Rental implements java.io.Serializable {
     private Staff staff;
     private Customer customer;
     private Inventory inventory;
-    private Date rentalDate;
-    private Date returnDate;
+    private LocalDateTime rentalDate;
+    private LocalDateTime returnDate;
     private Date lastUpdate;
     private List<Payment> payments;
 
@@ -31,7 +34,7 @@ public class Rental implements java.io.Serializable {
     }
 
     public Rental(Staff staff, Customer customer, Inventory inventory,
-                  Date rentalDate, Date lastUpdate) {
+                  LocalDateTime rentalDate, Date lastUpdate) {
         this.staff = staff;
         this.customer = customer;
         this.inventory = inventory;
@@ -40,7 +43,7 @@ public class Rental implements java.io.Serializable {
     }
 
     public Rental(Staff staff, Customer customer, Inventory inventory,
-                  Date rentalDate, Date returnDate, Date lastUpdate,
+                  LocalDateTime rentalDate, LocalDateTime returnDate, Date lastUpdate,
                   List<Payment> payments) {
         this.staff = staff;
         this.customer = customer;
@@ -92,21 +95,24 @@ public class Rental implements java.io.Serializable {
         this.inventory = inventory;
     }
 
+    // The rental_date trigger overwrites whatever is inserted with NOW(), so let the database
+    // own the value and have Hibernate read it back.
+    @CurrentTimestamp(event = EventType.INSERT)
     @Column(name = "rental_date", nullable = false, length = 19)
-    public Date getRentalDate() {
+    public LocalDateTime getRentalDate() {
         return this.rentalDate;
     }
 
-    public void setRentalDate(Date rentalDate) {
+    public void setRentalDate(LocalDateTime rentalDate) {
         this.rentalDate = rentalDate;
     }
 
     @Column(name = "return_date", length = 19)
-    public Date getReturnDate() {
+    public LocalDateTime getReturnDate() {
         return this.returnDate;
     }
 
-    public void setReturnDate(Date returnDate) {
+    public void setReturnDate(LocalDateTime returnDate) {
         this.returnDate = returnDate;
     }
 
