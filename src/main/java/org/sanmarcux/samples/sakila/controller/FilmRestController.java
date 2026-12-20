@@ -2,6 +2,8 @@ package org.sanmarcux.samples.sakila.controller;
 
 import jakarta.validation.Valid;
 import org.sanmarcux.samples.sakila.business.FilmBusiness;
+import org.sanmarcux.samples.sakila.business.ReservationBusiness;
+import org.sanmarcux.samples.sakila.dto.AvailabilityDTO;
 import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -13,6 +15,8 @@ import org.springframework.hateoas.IanaLinkRelations;
 import org.springframework.hateoas.PagedModel;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
 
 /**
  * Created on 29/04/2018.
@@ -26,10 +30,16 @@ public class FilmRestController {
     private static final Logger LOG = LoggerFactory.getLogger(FilmRestController.class);
 
     private FilmBusiness filmBusiness;
+    private ReservationBusiness reservationBusiness;
 
     @Autowired
     public void setFilmBusiness(FilmBusiness filmBusiness) {
         this.filmBusiness = filmBusiness;
+    }
+
+    @Autowired
+    public void setReservationBusiness(ReservationBusiness reservationBusiness) {
+        this.reservationBusiness = reservationBusiness;
     }
 
     // The default sort is what makes paging safe: without an ORDER BY, MySQL may repeat or
@@ -58,5 +68,12 @@ public class FilmRestController {
         LOG.info("Invoking Rest Service getFilm");
 
         return filmBusiness.get(filmId);
+    }
+
+    @GetMapping("/{filmId}/availability")
+    public EntityModel<AvailabilityDTO> getAvailability(@PathVariable Integer filmId, final Principal principal) {
+        LOG.info("Invoking Rest Service getAvailability");
+
+        return reservationBusiness.availability(filmId, principal.getName());
     }
 }

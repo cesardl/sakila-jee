@@ -33,6 +33,9 @@ public interface RentalRepository extends JpaRepository<Rental, Integer> {
             countQuery = "select count(r) from Rental r " + OVERDUE)
     Page<Rental> findOverdue(@Param("customerId") Integer customerId, @Param("startOfToday") LocalDateTime startOfToday, Pageable pageable);
 
+    @Query("select count(r) from Rental r " + OVERDUE)
+    long countOverdue(@Param("customerId") Integer customerId, @Param("startOfToday") LocalDateTime startOfToday);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from Rental r where r.rentalId = :rentalId")
     Optional<Rental> findAndLock(@Param("rentalId") Integer rentalId);
