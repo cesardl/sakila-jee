@@ -22,7 +22,7 @@ public class RentalModelAssembler implements RepresentationModelAssembler<Rental
                 linkTo(methodOn(CustomerRestController.class).one(rental.getCustomerId())).withRel("customer"));
 
         if (rental.getReturnDate() == null) {
-            model.add(linkTo(methodOn(RentalRestController.class).returnRental(rental.getRentalId(), null)).withRel("return"));
+            model.add(linkTo(methodOn(RentalRestController.class).getRental(rental.getRentalId())).slash("return").withRel("return"));
         }
         return model;
     }

@@ -84,7 +84,7 @@ public class ReservationBusinessImpl implements ReservationBusiness {
         EntityModel<AvailabilityDTO> model = EntityModel.of(
                 new AvailabilityDTO(filmId, film.getTitle(), storeId, available, film.getRentalRate(),
                         film.getRentalDuration(), LocalDate.now().plusDays(film.getRentalDuration())),
-                linkTo(methodOn(FilmRestController.class).getAvailability(filmId, null)).withSelfRel(),
+                linkTo(methodOn(FilmRestController.class).getFilm(filmId)).slash("availability").withSelfRel(),
                 linkTo(methodOn(FilmRestController.class).getFilm(filmId)).withRel("film"));
         if (available > 0) {
             model.add(linkTo(ReservationRestController.class).withRel("reserve"));

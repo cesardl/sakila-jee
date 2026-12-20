@@ -96,6 +96,8 @@ Key conventions to preserve when touching this code:
 
 - **Business layer always returns HATEOAS types** (`EntityModel<T>` / `PagedModel<EntityModel<T>>`), not raw DTOs. For a new resource:
   - one `XModelAssembler` in `business/` builds the item links (`self`, collection, related) via `WebMvcLinkBuilder`;
+  - a link to an action that takes the login (`Principal`) is the item link plus `.slash("<segment>")`,
+    never `methodOn(...).action(id, null)`: SonarCloud reports that `null` as a bug that fails the scan;
   - the business impl has a private `toModel(entity)` (ModelMapper, then assembler) used by every method;
   - lists go through an injected `PagedResourcesAssembler<Entity>`, which adds `first`/`prev`/`next`/`last`. Never return a raw `Page`: its JSON shape is not guaranteed and Spring logs a warning;
   - `@Relation` on the DTO names the list, otherwise it leaks the class name (`customerDTOList`);

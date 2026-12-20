@@ -27,7 +27,7 @@ public class ReservationModelAssembler implements RepresentationModelAssembler<R
         if (reservation.rentalId() != null) {
             model.add(linkTo(methodOn(RentalRestController.class).getRental(reservation.rentalId())).withRel("rental"));
         } else if (reservation.expiresAt().isAfter(LocalDateTime.now())) {
-            model.add(linkTo(methodOn(ReservationRestController.class).confirmReservation(reservation.reservationId(), null)).withRel("confirm"));
+            model.add(linkTo(methodOn(ReservationRestController.class).getReservation(reservation.reservationId())).slash("rental").withRel("confirm"));
         }
         return model;
     }

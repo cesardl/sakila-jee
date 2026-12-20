@@ -16,7 +16,7 @@ public class FilmModelAssembler implements RepresentationModelAssembler<FilmDTO,
     public EntityModel<FilmDTO> toModel(FilmDTO film) {
         return EntityModel.of(film,
                 linkTo(methodOn(FilmRestController.class).getFilm(film.getFilmId())).withSelfRel(),
-                linkTo(methodOn(FilmRestController.class).getAvailability(film.getFilmId(), null)).withRel("availability"),
+                linkTo(methodOn(FilmRestController.class).getFilm(film.getFilmId())).slash("availability").withRel("availability"),
                 linkTo(FilmRestController.class).withRel("films"));
     }
 }
