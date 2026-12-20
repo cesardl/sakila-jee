@@ -10,14 +10,14 @@ import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-public class LateFeePolicyTest {
+class LateFeePolicyTest {
 
     private static final LocalDate RENTED = LocalDate.of(2026, 3, 1);
 
     private final LateFeePolicy policy = new LateFeePolicy();
 
     @Test
-    public void countsCalendarDaysAfterTheDueDate() {
+    void countsCalendarDaysAfterTheDueDate() {
         Rental rental = rental(); // 3 days, due on March 4th
 
         assertFee(rental, RENTED.plusDays(3), 0, "0.00");
@@ -26,12 +26,12 @@ public class LateFeePolicyTest {
     }
 
     @Test
-    public void neverExceedsTheReplacementCost() {
+    void neverExceedsTheReplacementCost() {
         assertFee(rental(), RENTED.plusYears(20), 7302, "19.99");
     }
 
     @Test
-    public void stopsCountingOnceReturned() {
+    void stopsCountingOnceReturned() {
         Rental rental = rental();
         rental.setReturnDate(RENTED.plusDays(5).atTime(9, 0));
 

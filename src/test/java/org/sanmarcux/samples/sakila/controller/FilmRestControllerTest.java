@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = SakilaApplication.class)
 @AutoConfigureMockMvc
 @WithMockUser // these assert resource behaviour, not authentication; see AuthRestControllerTest
-public class FilmRestControllerTest extends AbstractIntegrationTest {
+class FilmRestControllerTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -42,7 +42,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     private JsonMapper mapper;
 
     @Test
-    public void readFilms() throws Exception {
+    void readFilms() throws Exception {
         mockMvc.perform(get("/films?size=3"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -64,7 +64,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void pageLinksAreNavigableAndKeepTheSort() throws Exception {
+    void pageLinksAreNavigableAndKeepTheSort() throws Exception {
         String body = mockMvc.perform(get("/films?size=2&sort=title,desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.films[0].title", is("ZORRO ARK")))
@@ -82,7 +82,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
      * links it needs to find its way back.
      */
     @Test
-    public void pagePastTheEndKeepsMetadata() throws Exception {
+    void pagePastTheEndKeepsMetadata() throws Exception {
         mockMvc.perform(get("/films?page=9999"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded").doesNotExist())
@@ -91,7 +91,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void searchByTitleIgnoresCaseAndKeepsTheFilterInTheLinks() throws Exception {
+    void searchByTitleIgnoresCaseAndKeepsTheFilterInTheLinks() throws Exception {
         mockMvc.perform(get("/films?title=dino&size=1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.films[0].title", containsString("DINO")))
@@ -106,7 +106,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void filmNotFound() throws Exception {
+    void filmNotFound() throws Exception {
         mockMvc.perform(get("/films/2000")).andExpect(status().isNotFound());
     }
 
@@ -116,13 +116,13 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
      * the identifier -- a 500 instead of a 404. 40000 sits in the gap.
      */
     @Test
-    public void filmNotFoundAboveShortRange() throws Exception {
+    void filmNotFoundAboveShortRange() throws Exception {
         mockMvc.perform(get("/films/40000")).andExpect(status().isNotFound());
         mockMvc.perform(get("/films/65535")).andExpect(status().isNotFound());
     }
 
     @Test
-    public void readFilmData() throws Exception {
+    void readFilmData() throws Exception {
         mockMvc.perform(get("/films/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -137,7 +137,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void createFilm() throws Exception {
+    void createFilm() throws Exception {
         this.mockMvc.perform(post("/films")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(buildFilm())))
@@ -149,7 +149,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void createFilmWithUnregisteredLanguage() throws Exception {
+    void createFilmWithUnregisteredLanguage() throws Exception {
         FilmDTO film = buildFilm();
         film.getLanguage().setId(100);
 
@@ -159,7 +159,7 @@ public class FilmRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void createFilmWithSendingFilmId() throws Exception {
+    void createFilmWithSendingFilmId() throws Exception {
         FilmDTO film = buildFilm();
         film.setFilmId(1);
 

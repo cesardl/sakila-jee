@@ -26,7 +26,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = SakilaApplication.class)
 @AutoConfigureMockMvc
 @WithMockUser // these assert resource behaviour, not authentication; see AuthRestControllerTest
-public class ActorRestControllerTest extends AbstractIntegrationTest {
+class ActorRestControllerTest extends AbstractIntegrationTest {
 
     private final String actorId = "100";
     @Autowired
@@ -35,7 +35,7 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     private JsonMapper mapper;
 
     @Test
-    public void readActors() throws Exception {
+    void readActors() throws Exception {
         mockMvc.perform(get("/actors?size=2"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -52,7 +52,7 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void readActor() throws Exception {
+    void readActor() throws Exception {
         mockMvc.perform(get("/actors/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -63,7 +63,7 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void actorNotFound() throws Exception {
+    void actorNotFound() throws Exception {
         mockMvc.perform(get("/actors/1002"))
                 .andExpect(status().isNotFound());
     }
@@ -75,7 +75,7 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
      * server while the 5.7 test container stayed green.
      */
     @Test
-    public void createActor() throws Exception {
+    void createActor() throws Exception {
         ActorDTO payload = new ActorDTO();
         payload.setFirstName("CREATED");
         payload.setLastName("BYTEST");
@@ -98,7 +98,7 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void readSingleFilm() throws Exception {
+    void readSingleFilm() throws Exception {
         mockMvc.perform(get("/actors/1/films/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -113,13 +113,13 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void actorDoNotParticipateInFilm() throws Exception {
+    void actorDoNotParticipateInFilm() throws Exception {
         mockMvc.perform(get("/actors/" + actorId + "/films/10"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    public void readFilms() throws Exception {
+    void readFilms() throws Exception {
         mockMvc.perform(get("/actors/" + actorId + "/films"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -131,12 +131,12 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void filmsOfUnknownActor() throws Exception {
+    void filmsOfUnknownActor() throws Exception {
         mockMvc.perform(get("/actors/1002/films")).andExpect(status().isNotFound());
     }
 
     @Test
-    public void createActorParticipationInFilm() throws Exception {
+    void createActorParticipationInFilm() throws Exception {
         this.mockMvc.perform(put("/actors/" + actorId + "/films/3")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(new FilmDTO())))
@@ -153,7 +153,7 @@ public class ActorRestControllerTest extends AbstractIntegrationTest {
      * fixture actors keep their names.
      */
     @Test
-    public void partialUpdateKeepsOmittedFields() throws Exception {
+    void partialUpdateKeepsOmittedFields() throws Exception {
         ActorDTO payload = new ActorDTO();
         payload.setFirstName("PATCH");
         payload.setLastName("SUBJECT");

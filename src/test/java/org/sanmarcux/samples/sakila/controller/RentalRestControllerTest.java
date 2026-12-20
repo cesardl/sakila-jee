@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = SakilaApplication.class)
 @AutoConfigureMockMvc
 @WithMockUser(RentalFixtures.STAFF) // the business layer looks the staff member up by login
-public class RentalRestControllerTest extends AbstractIntegrationTest {
+class RentalRestControllerTest extends AbstractIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -33,13 +33,13 @@ public class RentalRestControllerTest extends AbstractIntegrationTest {
     private RentalFixtures fixtures;
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         fixtures = new RentalFixtures(jdbc);
     }
 
     /** Rental 1 of the sample data: a 4-day film, back after two days. */
     @Test
-    public void readReturnedRental() throws Exception {
+    void readReturnedRental() throws Exception {
         mockMvc.perform(get("/rentals/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
@@ -55,14 +55,14 @@ public class RentalRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void unknownRentalIsNotFound() throws Exception {
+    void unknownRentalIsNotFound() throws Exception {
         mockMvc.perform(get("/rentals/999999")).andExpect(status().isNotFound());
         mockMvc.perform(put("/rentals/999999/return")).andExpect(status().isNotFound());
         mockMvc.perform(get("/rentals/open?inventoryId=999999")).andExpect(status().isNotFound());
     }
 
     @Test
-    public void overdueListIsPagedAndSortedByTitle() throws Exception {
+    void overdueListIsPagedAndSortedByTitle() throws Exception {
         // First row of the same query in the Sakila manual.
         mockMvc.perform(get("/rentals/overdue?size=2"))
                 .andExpect(status().isOk())
@@ -76,7 +76,7 @@ public class RentalRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void overdueStartsTheDayAfterTheDueDate() throws Exception {
+    void overdueStartsTheDayAfterTheDueDate() throws Exception {
         int dueToday = fixtures.customer();
         fixtures.openRental(fixtures.copy(fixtures.film()), dueToday, 3);
         int dueYesterday = fixtures.customer();
@@ -92,7 +92,7 @@ public class RentalRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void returningLateChargesOnceHoweverOftenItIsSent() throws Exception {
+    void returningLateChargesOnceHoweverOftenItIsSent() throws Exception {
         int copy = fixtures.copy(fixtures.film());
         int rentalId = fixtures.openRental(copy, fixtures.customer(), 5);
 
@@ -118,7 +118,7 @@ public class RentalRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void returningOnTimeChargesNothing() throws Exception {
+    void returningOnTimeChargesNothing() throws Exception {
         int rentalId = fixtures.openRental(fixtures.copy(fixtures.film()), fixtures.customer(), 1);
 
         mockMvc.perform(put("/rentals/" + rentalId + "/return"))
@@ -130,7 +130,7 @@ public class RentalRestControllerTest extends AbstractIntegrationTest {
 
     /** Twenty years late: the official balance function overflows on this one. */
     @Test
-    public void returningASampleRentalIsCappedAtTheReplacementCost() throws Exception {
+    void returningASampleRentalIsCappedAtTheReplacementCost() throws Exception {
         int rentalId = jdbc.queryForObject("select max(rental_id) from rental where return_date is null and rental_date < '2007-01-01'", Integer.class);
 
         mockMvc.perform(put("/rentals/" + rentalId + "/return"))

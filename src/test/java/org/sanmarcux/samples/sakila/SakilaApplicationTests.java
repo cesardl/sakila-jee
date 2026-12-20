@@ -17,7 +17,7 @@ import java.util.Map;
 // production topology where actuator is bound separately (127.0.0.1:8182).
 @TestPropertySource(properties = {"management.server.port=0"})
 @AutoConfigureRestTestClient
-public class SakilaApplicationTests extends AbstractIntegrationTest {
+class SakilaApplicationTests extends AbstractIntegrationTest {
 
     @Value("${local.management.port}")
     private int mgt;
@@ -26,7 +26,7 @@ public class SakilaApplicationTests extends AbstractIntegrationTest {
     private RestTestClient restTestClient;
 
     @Test
-    public void shouldReturn500WhenSendingRequestToErrorController() {
+    void shouldReturn500WhenSendingRequestToErrorController() {
         this.restTestClient.get().uri("/error")
                 .exchange()
                 .expectStatus().isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR)
@@ -34,7 +34,7 @@ public class SakilaApplicationTests extends AbstractIntegrationTest {
     }
 
     @Test
-    public void shouldReturn200WhenSendingRequestToManagementEndpoint() {
+    void shouldReturn200WhenSendingRequestToManagementEndpoint() {
         // Absolute: the client's base URL is the application port, not the management one.
         this.restTestClient.get().uri("http://localhost:" + this.mgt + "/actuator")
                 .exchange()

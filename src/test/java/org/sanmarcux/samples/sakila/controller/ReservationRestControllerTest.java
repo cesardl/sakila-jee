@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = SakilaApplication.class)
 @AutoConfigureMockMvc
 @WithMockUser(RentalFixtures.STAFF) // the store comes from the staff member behind the login
-public class ReservationRestControllerTest extends AbstractIntegrationTest {
+class ReservationRestControllerTest extends AbstractIntegrationTest {
 
     private static final int RACERS = 8;
 
@@ -48,12 +48,12 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
     private RentalFixtures fixtures;
 
     @BeforeEach
-    public void setUp() {
+    void setUp() {
         fixtures = new RentalFixtures(jdbc);
     }
 
     @Test
-    public void fromSearchToReturn() throws Exception {
+    void fromSearchToReturn() throws Exception {
         int film = fixtures.film();
         int copy = fixtures.copy(film);
         int customer = fixtures.customer();
@@ -103,7 +103,7 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void repeatingARequestRepeatsTheAnswer() throws Exception {
+    void repeatingARequestRepeatsTheAnswer() throws Exception {
         int film = fixtures.film();
         fixtures.copy(film);
         fixtures.copy(film);
@@ -123,7 +123,7 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void onlyOneCustomerGetsTheLastCopy() throws Exception {
+    void onlyOneCustomerGetsTheLastCopy() throws Exception {
         int film = fixtures.film();
         fixtures.copy(film);
         List<MockHttpServletRequestBuilder> requests = IntStream.range(0, RACERS)
@@ -134,7 +134,7 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
 
     /** With several copies the race is also about which one: the winners must not share it. */
     @Test
-    public void threeCopiesGoToThreeCustomers() throws Exception {
+    void threeCopiesGoToThreeCustomers() throws Exception {
         int film = fixtures.film();
         IntStream.range(0, 3).forEach(i -> fixtures.copy(film));
         List<MockHttpServletRequestBuilder> requests = IntStream.range(0, RACERS)
@@ -148,7 +148,7 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void aDoubleClickReservesAndChargesOnce() throws Exception {
+    void aDoubleClickReservesAndChargesOnce() throws Exception {
         int film = fixtures.film();
         IntStream.range(0, RACERS).forEach(i -> fixtures.copy(film));
         int customer = fixtures.customer();
@@ -163,7 +163,7 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void anExpiredReservationFreesTheCopyAndCannotBeConfirmed() throws Exception {
+    void anExpiredReservationFreesTheCopyAndCannotBeConfirmed() throws Exception {
         int film = fixtures.film();
         fixtures.copy(film);
         int late = fixtures.customer();
@@ -180,7 +180,7 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void customersWhoMayNotRent() throws Exception {
+    void customersWhoMayNotRent() throws Exception {
         int film = fixtures.film();
         fixtures.copy(film);
 
@@ -200,7 +200,7 @@ public class ReservationRestControllerTest extends AbstractIntegrationTest {
     }
 
     @Test
-    public void rejectsWhatDoesNotExist() throws Exception {
+    void rejectsWhatDoesNotExist() throws Exception {
         int film = fixtures.film(); // no copies at all
 
         mockMvc.perform(reserve(film, fixtures.customer())).andExpect(status().isConflict())
