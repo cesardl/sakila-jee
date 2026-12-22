@@ -1,6 +1,11 @@
 package org.sanmarcux.samples.sakila.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.slf4j.Logger;
@@ -35,6 +40,7 @@ import java.util.Map;
  *
  * @author Cesardl
  */
+@Tag(name = "Auth")
 @RestController
 @RequestMapping("/auth")
 public class AuthRestController {
@@ -59,6 +65,12 @@ public class AuthRestController {
     }
 
     @SecurityRequirements // the one operation that needs no token
+    @Operation(summary = "Log in and get a token",
+            description = "Paste accessToken into Authorize. It lasts 30 minutes.")
+    @ApiResponse(responseCode = "200", description = "Token for the Authorize button",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = TokenResponse.class)))
+    @ApiResponse(responseCode = "400", description = "Username or password is blank", content = @Content)
+    @ApiResponse(responseCode = "401", description = "Wrong username or password, or a disabled account", content = @Content)
     @PostMapping("/token")
     public TokenResponse token(@Valid @RequestBody final TokenRequest request) {
         LOG.info("Invoking Rest Service token");
