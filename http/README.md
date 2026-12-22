@@ -11,6 +11,9 @@ The JUnit layer is the gate. The `.http` layer is for exploring the live API and
 checking things MockMvc cannot see: real network status codes, CORS headers, the
 `WWW-Authenticate` challenge, and **response latency**.
 
+To try one request by hand, Swagger UI is quicker: see *API docs* in the main README. The
+`.http` files remain the repeatable checks.
+
 ---
 
 ## 0. Prerequisites
