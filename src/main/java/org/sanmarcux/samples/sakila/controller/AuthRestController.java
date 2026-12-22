@@ -1,5 +1,6 @@
 package org.sanmarcux.samples.sakila.controller;
 
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.slf4j.Logger;
@@ -57,6 +58,7 @@ public class AuthRestController {
     public record TokenResponse(String accessToken, String tokenType, long expiresIn) {
     }
 
+    @SecurityRequirements // the one operation that needs no token
     @PostMapping("/token")
     public TokenResponse token(@Valid @RequestBody final TokenRequest request) {
         LOG.info("Invoking Rest Service token");

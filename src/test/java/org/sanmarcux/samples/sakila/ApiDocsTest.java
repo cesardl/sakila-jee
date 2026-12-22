@@ -1,0 +1,56 @@
+package org.sanmarcux.samples.sakila;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.empty;
+import static org.hamcrest.Matchers.is;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Swagger UI and the OpenAPI spec. No {@code @WithMockUser}: the docs must open without a
+ * login, while the API they describe stays closed.
+ */
+@SpringBootTest(classes = SakilaApplication.class)
+@AutoConfigureMockMvc
+class ApiDocsTest extends AbstractIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    void docsOpenWithoutALoginWhileTheApiStaysClosed() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.info.title", is("Sakila API")));
+        mockMvc.perform(get("/v3/api-docs.yaml")).andExpect(status().isOk());
+        mockMvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
+
+        mockMvc.perform(get("/films")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void everyOperationNeedsTheTokenExceptTheLogin() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearer.scheme", is("bearer")))
+                .andExpect(jsonPath("$.components.securitySchemes.bearer.bearerFormat", is("JWT")))
+                .andExpect(jsonPath("$.security[0].bearer", is(empty())))
+                .andExpect(jsonPath("$.paths['/auth/token'].post.security", is(empty())));
+    }
+
+    @Test
+    void theLoginIsNeverAParameter() throws Exception {
+        // Principal comes from the token. It must not appear as something to fill in.
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath("$.paths['/films/{filmId}/availability'].get.parameters[*].name",
+                        contains("filmId")))
+                .andExpect(jsonPath("$.paths['/reservations/{reservationId}/rental'].put.parameters[*].name",
+                        contains("reservationId")));
+    }
+}

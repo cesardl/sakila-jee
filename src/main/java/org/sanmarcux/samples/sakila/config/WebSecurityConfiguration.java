@@ -177,6 +177,9 @@ public class WebSecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/auth/token").permitAll()
                         .requestMatchers("/error").permitAll()
+                        // The API's description is public; every call it describes still needs a token.
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs*", "/v3/api-docs/**",
+                                "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .httpBasic(basic -> basic.disable())

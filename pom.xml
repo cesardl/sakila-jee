@@ -40,6 +40,7 @@
         <java.version>21</java.version>
 
         <modelmapper.version>3.2.6</modelmapper.version>
+        <springdoc.version>3.3.0</springdoc.version>
     </properties>
 
     <dependencies>
@@ -85,6 +86,12 @@
             <groupId>org.modelmapper</groupId>
             <artifactId>modelmapper</artifactId>
             <version>${modelmapper.version}</version>
+        </dependency>
+        <!-- Swagger UI at /swagger-ui.html and the OpenAPI spec at /v3/api-docs. -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
         </dependency>
 
         <dependency>
