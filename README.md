@@ -107,6 +107,20 @@ Development fixture logins (from `auth-fixture.sql`, local use only):
 
 `Jon` also exists in the sample data but has a `NULL` password and therefore cannot log in.
 
+### API docs (Swagger)
+
+| | Dev app | "Prod" stack |
+|---|---|---|
+| Swagger UI | `http://localhost:8181/swagger-ui.html` | `http://localhost:8281/swagger-ui.html` |
+| OpenAPI spec | `/v3/api-docs` (JSON) or `/v3/api-docs.yaml` | same paths on `8281` |
+
+The docs open without a login; the calls they describe still need a token. In Swagger UI:
+
+1. Open **Auth → POST /auth/token**, choose *Try it out*, send a fixture login and copy `accessToken`.
+2. Click **Authorize**, paste the token and confirm. It lasts 30 minutes.
+3. Every other operation now runs as that staff member. The rental flow reads top to bottom:
+   Films, then Reservations, then Rentals.
+
 ## Tests
 
 ```bash

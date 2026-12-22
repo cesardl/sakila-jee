@@ -93,7 +93,7 @@ business/    → interface + impl/ (e.g. FilmBusiness / impl/FilmBusinessImpl) �
 dao/         → Spring Data JPA repositories, over dao/model/ JPA entities (generated from the Sakila schema)
 dto/         → API-facing DTOs, separate from JPA entities
 exceptions/  → domain exceptions + @RestControllerAdvice handlers (one advice class per exception, e.g. CustomerNotFoundAdvice)
-config/      → security / OAuth2 config
+config/      → security / OAuth2 config, OpenAPI description
 ```
 
 Key conventions to preserve when touching this code:
@@ -144,6 +144,30 @@ Flow: `GET /films?title=` → `GET /films/{id}/availability` → `POST /reservat
 - `rental_date` and `payment_date` are set by insert triggers, hence `@CurrentTimestamp`, which reads
   the value back.
 - Broken rules throw `RentalConflictException` → 409 with the reason as the body.
+
+## API docs (springdoc)
+
+Swagger UI at `/swagger-ui.html`, spec at `/v3/api-docs`, generated from the controllers by
+springdoc-openapi. The docs paths are open (`GET` only) in `WebSecurityConfiguration`; every
+operation still needs the token, except `POST /auth/token`, which opts out with an empty
+`@SecurityRequirements`.
+
+For a new endpoint (`ApiDocsTest` fails on the first two):
+
+- **`@Operation(summary = ...)` on every handler.**
+- **List every response it returns, the success too.** Once a handler declares any `@ApiResponse`,
+  springdoc drops its default 200. Errors take `content = @Content`, or they inherit the success schema.
+- **The controller names its tag** with `@Tag(name = ...)`; the descriptions and their order (the
+  rental flow) live in `OpenApiConfiguration`.
+- **A `Pageable` parameter gets `@ParameterObject`**, or it shows as one JSON object.
+- **No `ResponseEntity<?>`**: type it, or the docs show an untyped object.
+
+springdoc settings go in `springdoc.properties`, never in `application.properties`: the tests
+replace that file with their own, so they would check a different spec. The version shown comes
+from the jar's manifest (`spring.application.version`), so it reads `dev` in tests and the IDE.
+
+At startup springdoc warns that the docs are on by default. That is expected. To hide them in the
+Compose stack, set `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` to `false`.
 
 ## Security
 
