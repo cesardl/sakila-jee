@@ -199,14 +199,14 @@ Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce th
 ## CI
 
 `.github/workflows/build.yml` runs `mvn clean verify` on every pull request and push to `master`, then
-sends the analysis and the JaCoCo coverage to SonarQube Cloud (`cesardl_sakila-jee`). CodeQL runs
-separately. Still run `mvn clean verify` before pushing.
+sends the analysis and the JaCoCo coverage to SonarQube Cloud. CodeQL runs separately. Still run `mvn clean verify` before pushing.
 
 - **Keep Automatic Analysis off in SonarCloud.** It never runs the tests, so it has no coverage, and the
   workflow's analysis fails while it is on.
 - **The job needs `TZ: America/Lima`**, the zone of the test database. Runners use UTC, and there
   `RentalRestControllerTest#readReturnedRental` fails.
 - **Sonar settings are in `pom.xml`**; the Maven scanner does not read a `sonar-project.properties`.
+  The project key is `groupId.artifactId`. Change it in SonarQube Cloud first, then in the pom.
 - `dao/model` is left out of the coverage figure only, so put new logic elsewhere or it will not count.
 - Sonar fails a pull request on any new bug or vulnerability, or under 80% coverage on new code.
 - The analysis needs the `SONAR_TOKEN` repository secret, and is skipped without it (forks, Dependabot).

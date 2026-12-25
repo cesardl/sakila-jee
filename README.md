@@ -132,7 +132,7 @@ never touch the local development database and cannot drift. Docker must be runn
 other setup is required.
 
 GitHub Actions runs the same command on every pull request and sends the coverage to
-[SonarQube Cloud](https://sonarcloud.io/project/overview?id=cesardl_sakila-jee).
+[SonarQube Cloud](https://sonarcloud.io/project/overview?id=org.sanmarcux.samples.sakila.sakila-backend-spring-boot).
 
 ## Inspiration
 
