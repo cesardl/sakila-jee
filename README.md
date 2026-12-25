@@ -123,6 +123,23 @@ The docs open without a login; the calls they describe still need a token. In Sw
 3. Every other operation now runs as that staff member. The rental flow reads top to bottom:
    Films, then Reservations, then Rentals.
 
+### Monitor
+
+Logs, traces and metrics go to a Grafana container, so there is no need to read the Docker console.
+It is part of the "prod" stack. For the dev app alone, start just that one:
+
+```bash
+docker compose up -d --wait monitor
+```
+
+Open `http://localhost:3000`, no login needed. The dev app appears as `sakila-dev` and the "prod"
+stack as `sakila-prod`. **Explore → Loki** has the logs, and a line's trace id opens its trace.
+
+The dev app logs every SQL statement. For the "prod" stack, set `LOGGING_LEVEL_SQL` to `debug` in
+`compose.yaml`.
+
+Anyone who can reach port 3000 can read the logs, so keep it inside your own network.
+
 ## Tests
 
 ```bash

@@ -50,7 +50,10 @@ services:
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/sakila?serverTimezone=America/Lima
       SPRING_DATASOURCE_USERNAME: sakila
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set it in .env}
-      SPRING_JPA_SHOW_SQL: "false"
+      # "debug" sends every SQL statement to the monitor as well.
+      LOGGING_LEVEL_SQL: info
+      SPRING_APPLICATION_NAME: sakila-prod
+      MANAGEMENT_OPENTELEMETRY_OTLP_ENDPOINT: http://monitor:4318
       MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
       JWT_SECRET: ${JWT_SECRET:?set it in .env}
     healthcheck:
@@ -59,5 +62,25 @@ services:
       timeout: 3s
       retries: 40
 
+  # Grafana with everything behind it: logs, traces and metrics on http://localhost:3000.
+  # The API does not wait for it and runs without it.
+  monitor:
+    image: grafana/otel-lgtm:0.44.0
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+      # Only for the development app, which runs outside Docker on this computer.
+      - "127.0.0.1:4318:4318"
+    environment:
+      TZ: America/Lima
+      # It opens without a login. The image would make every visitor an administrator; an editor can
+      # search and change dashboards, and nobody can log in as admin/admin.
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_AUTH_BASIC_ENABLED: "false"
+    volumes:
+      - monitor-data:/data
+
 volumes:
+  monitor-data:
   db-data-9:

@@ -176,6 +176,21 @@ from the jar's manifest (`spring.application.version`), so it reads `dev` in tes
 At startup springdoc warns that the docs are on by default. That is expected. To hide them in the
 Compose stack, set `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` to `false`.
 
+## Monitoring
+
+The app sends logs, traces and metrics over OpenTelemetry to the `monitor` container
+(`grafana/otel-lgtm`: Grafana, Loki, Tempo, Prometheus). One property, `management.opentelemetry.otlp.endpoint`,
+covers all three; AWS or another collector only needs a different value.
+
+- **Boot does not send logs by itself.** `logback-spring.xml` declares the appender and
+  `ObservabilityConfiguration` hands it the exporter.
+- **The appender's version follows Boot's OpenTelemetry version.** Check it when upgrading Boot
+  (`opentelemetry-logback.version` in the pom).
+- **Log SQL with `logging.level.sql`, not `spring.jpa.show-sql`**, which skips the logger.
+- Spring Security's own tracing is off: it turned every health check into two traces.
+- The API starts and runs without the monitor. Tests send nothing.
+- Grafana opens without a login, as Editor and never as Admin. The image's default is Admin for everyone.
+
 ## Security
 
 JWT bearer tokens, all wired in `config/WebSecurityConfiguration.java`:

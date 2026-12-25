@@ -48,6 +48,8 @@
 
         <modelmapper.version>3.2.6</modelmapper.version>
         <springdoc.version>3.3.0</springdoc.version>
+        <!-- The release built on the OpenTelemetry version that Spring Boot brings (1.68.0). -->
+        <opentelemetry-logback.version>2.34.0-alpha</opentelemetry-logback.version>
 
         <!-- SonarQube Cloud, run by .github/workflows/build.yml. It finds the JaCoCo report by itself. -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
@@ -93,6 +95,17 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <!-- Logs, traces and metrics for the monitor container. Boot covers the last two; the logs
+             need the appender. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-opentelemetry</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-logback-appender-1.0</artifactId>
+            <version>${opentelemetry-logback.version}</version>
         </dependency>
 
         <dependency>
