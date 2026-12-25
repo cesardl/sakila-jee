@@ -48,6 +48,10 @@
         <sonar.projectKey>cesardl_sakila-jee</sonar.projectKey>
         <!-- The default is only pom.xml and src/main/java. -->
         <sonar.sources>pom.xml,src/main,Dockerfile,compose.yaml,.github/workflows</sonar.sources>
+        <!-- JPA entities generated from the schema: mostly getters, and views the API does not use.
+             Only coverage skips them, Sonar still checks the code. This also hides Rating and the
+             two converters, which have tests. -->
+        <sonar.coverage.exclusions>**/dao/model/**</sonar.coverage.exclusions>
     </properties>
 
     <dependencies>
