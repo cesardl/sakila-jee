@@ -4,7 +4,7 @@
 
 ### 1. Log in. Stores the token globally, so the other files can run standalone.
 # @name login
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "{{username}}", "password": "{{password}}"}
@@ -12,7 +12,7 @@ Content-Type: application/json
 > ./save-token.js
 
 ### 2. The token opens a protected endpoint.
-GET {{host}}/actors?size=1
+GET {{host}}/api/v1/actors?size=1
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -24,7 +24,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### 3. No token at all -> 401 with a Bearer challenge.
-GET {{host}}/actors
+GET {{host}}/api/v1/actors
 
 > {%
     client.test("401 without a token", function () {
@@ -39,7 +39,7 @@ GET {{host}}/actors
 %}
 
 ### 4. A structurally invalid token -> 401.
-GET {{host}}/actors
+GET {{host}}/api/v1/actors
 Authorization: Bearer not.a.jwt
 
 > {%
@@ -52,7 +52,7 @@ Authorization: Bearer not.a.jwt
 # This is the one that matters: #4 only proves the token could not be parsed.
 # This proves the HS256 signature is actually verified, which is the difference
 # between authentication and decoration.
-GET {{host}}/actors
+GET {{host}}/api/v1/actors
 Authorization: Bearer {{auth_token}}x
 
 > {%
@@ -63,7 +63,7 @@ Authorization: Bearer {{auth_token}}x
 %}
 
 ### 6. Wrong password -> 401, generic body.
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "{{username}}", "password": "definitely-not-the-password"}
@@ -81,7 +81,7 @@ Content-Type: application/json
 ### 7. Unknown user -> byte-identical response to a wrong password.
 # Username enumeration check: if these two ever diverge, an attacker can harvest
 # valid usernames without guessing a single password.
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "no-such-user-here", "password": "definitely-not-the-password"}
@@ -101,7 +101,7 @@ Content-Type: application/json
 
 ### 8. Staff row with a NULL password (Jon, from stock sakila-data.sql) -> 401, not 500.
 # A NULL password is not a login. A 500 here would leak that the row exists.
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "Jon", "password": "anything"}
@@ -118,7 +118,7 @@ Content-Type: application/json
 # Also the timing check: this must not answer noticeably faster than #6, or the latency
 # alone tells an attacker which accounts exist but are switched off. See the
 # post-authentication checker in WebSecurityConfiguration.
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "disabled", "password": "cesar"}
@@ -138,7 +138,7 @@ Content-Type: application/json
 %}
 
 ### 9. Blank username -> 400. Bean validation rejects it before authentication runs.
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "", "password": "x"}
@@ -152,7 +152,7 @@ Content-Type: application/json
 ### 10. CORS preflight must pass without credentials.
 # Browsers never attach Authorization to a preflight, so a 401 here breaks every
 # cross-origin call from the planned Vue app before it is even sent.
-OPTIONS {{host}}/actors
+OPTIONS {{host}}/api/v1/actors
 Origin: http://localhost:5173
 Access-Control-Request-Method: GET
 Access-Control-Request-Headers: authorization

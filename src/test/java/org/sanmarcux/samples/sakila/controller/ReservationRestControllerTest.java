@@ -54,15 +54,15 @@ class ReservationRestControllerTest {
         int copy = fixtures.copy(film);
         int customer = fixtures.customer();
 
-        mockMvc.perform(get("/films/" + film))
-                .andExpect(jsonPath("$._links.availability.href", endsWith("/films/" + film + "/availability")));
-        mockMvc.perform(get("/films/" + film + "/availability"))
+        mockMvc.perform(get("/api/v1/films/" + film))
+                .andExpect(jsonPath("$._links.availability.href", endsWith("/api/v1/films/" + film + "/availability")));
+        mockMvc.perform(get("/api/v1/films/" + film + "/availability"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available", is(1)))
                 .andExpect(jsonPath("$.storeId", is(RentalFixtures.STORE)))
                 .andExpect(jsonPath("$.rentalRate", is(2.99)))
                 .andExpect(jsonPath("$.rentalDuration", is(3)))
-                .andExpect(jsonPath("$._links.reserve.href", endsWith("/reservations")));
+                .andExpect(jsonPath("$._links.reserve.href", endsWith("/api/v1/reservations")));
 
         String reservation = mockMvc.perform(reserve(film, customer))
                 .andExpect(status().isCreated())
@@ -72,7 +72,7 @@ class ReservationRestControllerTest {
                 .andReturn().getResponse().getContentAsString();
 
         // Held, so nobody else is offered it.
-        mockMvc.perform(get("/films/" + film + "/availability"))
+        mockMvc.perform(get("/api/v1/films/" + film + "/availability"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.available", is(0)))
                 .andExpect(jsonPath("$._links.reserve").doesNotExist());
@@ -91,11 +91,11 @@ class ReservationRestControllerTest {
         mockMvc.perform(get(JsonPath.<String>read(reservation, "$._links.self.href")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rentalId", is(rentalId)))
-                .andExpect(jsonPath("$._links.rental.href", endsWith("/rentals/" + rentalId)))
+                .andExpect(jsonPath("$._links.rental.href", endsWith("/api/v1/rentals/" + rentalId)))
                 .andExpect(jsonPath("$._links.confirm").doesNotExist());
 
         mockMvc.perform(put(JsonPath.<String>read(rental, "$._links.return.href"))).andExpect(status().isOk());
-        mockMvc.perform(get("/films/" + film + "/availability")).andExpect(jsonPath("$.available", is(1)));
+        mockMvc.perform(get("/api/v1/films/" + film + "/availability")).andExpect(jsonPath("$.available", is(1)));
     }
 
     @Test
@@ -203,22 +203,22 @@ class ReservationRestControllerTest {
                 .andExpect(content().string("Out of stock"));
         mockMvc.perform(reserve(60000, fixtures.customer())).andExpect(status().isNotFound());
         mockMvc.perform(reserve(film, 60000)).andExpect(status().isNotFound());
-        mockMvc.perform(get("/films/60000/availability")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/reservations/999999")).andExpect(status().isNotFound());
-        mockMvc.perform(put("/reservations/999999/rental")).andExpect(status().isNotFound());
-        mockMvc.perform(post("/reservations").contentType(MediaType.APPLICATION_JSON).content("{\"filmId\": 1}"))
+        mockMvc.perform(get("/api/v1/films/60000/availability")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/reservations/999999")).andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/v1/reservations/999999/rental")).andExpect(status().isNotFound());
+        mockMvc.perform(post("/api/v1/reservations").contentType(MediaType.APPLICATION_JSON).content("{\"filmId\": 1}"))
                 .andExpect(status().isBadRequest());
     }
 
     // The user goes on the request because @WithMockUser only reaches the test's own thread.
     private static MockHttpServletRequestBuilder reserve(int filmId, int customerId) {
-        return post("/reservations").with(user(RentalFixtures.STAFF))
+        return post("/api/v1/reservations").with(user(RentalFixtures.STAFF))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"filmId\": " + filmId + ", \"customerId\": " + customerId + "}");
     }
 
     private static MockHttpServletRequestBuilder confirm(int reservationId) {
-        return put("/reservations/" + reservationId + "/rental").with(user(RentalFixtures.STAFF));
+        return put("/api/v1/reservations/" + reservationId + "/rental").with(user(RentalFixtures.STAFF));
     }
 
     private static void assertOneWins(List<Integer> statuses, int everyoneElse) {

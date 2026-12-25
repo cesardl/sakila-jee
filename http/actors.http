@@ -2,7 +2,7 @@
 
 ### Log in.
 # @name login
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "{{username}}", "password": "{{password}}"}
@@ -11,7 +11,7 @@ Content-Type: application/json
 
 ### Page of actors. Asserts fixture rows, so a wrong/empty database fails loudly
 # instead of returning a plausible-looking empty page.
-GET {{host}}/actors?page=0&size=2
+GET {{host}}/api/v1/actors?page=0&size=2
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -38,7 +38,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Single actor.
-GET {{host}}/actors/1
+GET {{host}}/api/v1/actors/1
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -52,7 +52,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Unknown actor -> 404.
-GET {{host}}/actors/999999
+GET {{host}}/api/v1/actors/999999
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -62,7 +62,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Films an actor appears in.
-GET {{host}}/actors/100/films
+GET {{host}}/api/v1/actors/100/films
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -76,7 +76,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### One film of one actor.
-GET {{host}}/actors/1/films/1
+GET {{host}}/api/v1/actors/1/films/1
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -90,7 +90,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### An actor who is not in that film -> 400.
-GET {{host}}/actors/100/films/10
+GET {{host}}/api/v1/actors/100/films/10
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -107,7 +107,7 @@ Authorization: Bearer {{auth_token}}
 
 ### Create. The timestamp keeps re-runs from piling up identical rows.
 # @name createActor
-POST {{host}}/actors
+POST {{host}}/api/v1/actors
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
@@ -204,7 +204,7 @@ Authorization: Bearer {{auth_token}}
 ### ---------------------------------------------------------------------------
 
 ### Client-supplied id on create -> 400.
-POST {{host}}/actors
+POST {{host}}/api/v1/actors
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
@@ -217,7 +217,7 @@ Content-Type: application/json
 %}
 
 ### Missing required field -> 400.
-POST {{host}}/actors
+POST {{host}}/api/v1/actors
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 

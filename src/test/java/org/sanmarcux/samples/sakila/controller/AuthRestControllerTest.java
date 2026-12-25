@@ -33,7 +33,7 @@ class AuthRestControllerTest {
 
     @Test
     void issuesTokenAndAcceptsItOnAProtectedEndpoint() throws Exception {
-        String body = mockMvc.perform(post("/auth/token")
+        String body = mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CREDENTIALS))
                 .andExpect(status().isOk())
@@ -43,25 +43,25 @@ class AuthRestControllerTest {
 
         String token = JsonPath.read(body, "$.accessToken");
 
-        mockMvc.perform(get("/actors?size=1")
+        mockMvc.perform(get("/api/v1/actors?size=1")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
     @Test
     void rejectsProtectedEndpointWithoutToken() throws Exception {
-        mockMvc.perform(get("/actors")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/actors")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void rejectsGarbageToken() throws Exception {
-        mockMvc.perform(get("/actors").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
+        mockMvc.perform(get("/api/v1/actors").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void rejectsWrongPassword() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"cesar\",\"password\":\"wrong\"}"))
                 .andExpect(status().isUnauthorized())
@@ -70,7 +70,7 @@ class AuthRestControllerTest {
 
     @Test
     void rejectsUnknownUserIdenticallyToWrongPassword() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"nobody\",\"password\":\"whatever\"}"))
                 .andExpect(status().isUnauthorized())
@@ -83,7 +83,7 @@ class AuthRestControllerTest {
      */
     @Test
     void rejectsStaffWithNullPassword() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"Jon\",\"password\":\"anything\"}"))
                 .andExpect(status().isUnauthorized())
@@ -97,7 +97,7 @@ class AuthRestControllerTest {
      */
     @Test
     void rejectsDisabledStaffAccount() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"disabled\",\"password\":\"cesar\"}"))
                 .andExpect(status().isUnauthorized())
@@ -110,7 +110,7 @@ class AuthRestControllerTest {
      */
     @Test
     void allowsCorsPreflightWithoutAuthentication() throws Exception {
-        mockMvc.perform(options("/actors")
+        mockMvc.perform(options("/api/v1/actors")
                         .header(HttpHeaders.ORIGIN, "http://localhost:5173")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
                 .andExpect(status().isOk())

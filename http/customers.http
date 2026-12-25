@@ -3,7 +3,7 @@
 
 ### Log in.
 # @name login
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "{{username}}", "password": "{{password}}"}
@@ -11,7 +11,7 @@ Content-Type: application/json
 > ./save-token.js
 
 ### Page of customers, 20 rows by default.
-GET {{host}}/customers
+GET {{host}}/api/v1/customers
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -41,7 +41,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Single customer, reached by id.
-GET {{host}}/customers/1
+GET {{host}}/api/v1/customers/1
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -60,7 +60,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Unknown customer -> 404.
-GET {{host}}/customers/999999
+GET {{host}}/api/v1/customers/999999
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -75,7 +75,7 @@ Authorization: Bearer {{auth_token}}
 
 ### Create. Sends store 1 / address 5 and expects them back - see the assertion below.
 # @name createCustomer
-POST {{host}}/customers
+POST {{host}}/api/v1/customers
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
@@ -170,7 +170,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Client-supplied id on create -> 400.
-POST {{host}}/customers
+POST {{host}}/api/v1/customers
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 

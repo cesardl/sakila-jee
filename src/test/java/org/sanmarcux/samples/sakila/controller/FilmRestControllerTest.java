@@ -39,7 +39,7 @@ class FilmRestControllerTest {
 
     @Test
     void readFilms() throws Exception {
-        mockMvc.perform(get("/films?size=3"))
+        mockMvc.perform(get("/api/v1/films?size=3"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$._embedded.films", hasSize(3)))
@@ -52,7 +52,7 @@ class FilmRestControllerTest {
                 .andExpect(jsonPath("$._embedded.films[2].filmId", is(3)))
                 .andExpect(jsonPath("$._embedded.films[2].title", is("ADAPTATION HOLES")))
                 .andExpect(jsonPath("$._embedded.films[2].language.name", is("English")))
-                .andExpect(jsonPath("$._embedded.films[0]._links.self.href", endsWith("/films/1")))
+                .andExpect(jsonPath("$._embedded.films[0]._links.self.href", endsWith("/api/v1/films/1")))
                 .andExpect(jsonPath("$.page.size", is(3)))
                 .andExpect(jsonPath("$.page.number", is(0)))
                 .andExpect(jsonPath("$._links.next.href", containsString("page=1&size=3")))
@@ -61,7 +61,7 @@ class FilmRestControllerTest {
 
     @Test
     void pageLinksAreNavigableAndKeepTheSort() throws Exception {
-        String body = mockMvc.perform(get("/films?size=2&sort=title,desc"))
+        String body = mockMvc.perform(get("/api/v1/films?size=2&sort=title,desc"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.films[0].title", is("ZORRO ARK")))
                 .andReturn().getResponse().getContentAsString();
@@ -79,7 +79,7 @@ class FilmRestControllerTest {
      */
     @Test
     void pagePastTheEndKeepsMetadata() throws Exception {
-        mockMvc.perform(get("/films?page=9999"))
+        mockMvc.perform(get("/api/v1/films?page=9999"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded").doesNotExist())
                 .andExpect(jsonPath("$.page.totalElements", greaterThanOrEqualTo(1000)))
@@ -88,22 +88,22 @@ class FilmRestControllerTest {
 
     @Test
     void searchByTitleIgnoresCaseAndKeepsTheFilterInTheLinks() throws Exception {
-        mockMvc.perform(get("/films?title=dino&size=1"))
+        mockMvc.perform(get("/api/v1/films?title=dino&size=1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.films[0].title", containsString("DINO")))
                 .andExpect(jsonPath("$.page.totalElements", allOf(greaterThan(1), lessThan(20))))
                 .andExpect(jsonPath("$._links.next.href", containsString("title=dino")));
 
-        mockMvc.perform(get("/films?title=no-such-film"))
+        mockMvc.perform(get("/api/v1/films?title=no-such-film"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.totalElements", is(0)));
 
-        mockMvc.perform(get("/films?sort=nope")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/films?sort=nope")).andExpect(status().isBadRequest());
     }
 
     @Test
     void filmNotFound() throws Exception {
-        mockMvc.perform(get("/films/2000")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/films/2000")).andExpect(status().isNotFound());
     }
 
     /**
@@ -113,19 +113,19 @@ class FilmRestControllerTest {
      */
     @Test
     void filmNotFoundAboveShortRange() throws Exception {
-        mockMvc.perform(get("/films/40000")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/films/65535")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/films/40000")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/films/65535")).andExpect(status().isNotFound());
     }
 
     @Test
     void readFilmData() throws Exception {
-        mockMvc.perform(get("/films/1"))
+        mockMvc.perform(get("/api/v1/films/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.filmId", is(1)))
                 .andExpect(jsonPath("$.title", is("ACADEMY DINOSAUR")))
-                .andExpect(jsonPath("$._links.self.href", endsWith("/films/1")))
-                .andExpect(jsonPath("$._links.films.href", endsWith("/films")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/films/1")))
+                .andExpect(jsonPath("$._links.films.href", endsWith("/api/v1/films")))
                 // readFilms above asserted this on the paged endpoint, which populated the
                 // language by hand; the single-film path returned null until the shared
                 // Film -> FilmDTO post-converter took over.
@@ -134,7 +134,7 @@ class FilmRestControllerTest {
 
     @Test
     void createFilm() throws Exception {
-        this.mockMvc.perform(post("/films")
+        this.mockMvc.perform(post("/api/v1/films")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(buildFilm())))
                 .andExpect(status().isCreated())
@@ -149,7 +149,7 @@ class FilmRestControllerTest {
         FilmDTO film = buildFilm();
         film.getLanguage().setId(100);
 
-        this.mockMvc.perform(post("/films/")
+        this.mockMvc.perform(post("/api/v1/films/")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(film))).andExpect(status().isNotFound());
     }
@@ -159,7 +159,7 @@ class FilmRestControllerTest {
         FilmDTO film = buildFilm();
         film.setFilmId(1);
 
-        this.mockMvc.perform(post("/films")
+        this.mockMvc.perform(post("/api/v1/films")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(mapper.writeValueAsString(film))).andExpect(status().isBadRequest());
     }

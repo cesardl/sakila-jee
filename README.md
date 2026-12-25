@@ -82,7 +82,7 @@ It is "prod-like", not production: no HTTPS, no backups, and it keeps the fixtur
 ### Authenticating
 
 ```bash
-curl -X POST localhost:8181/auth/token \
+curl -X POST localhost:8181/api/v1/auth/token \
   -H 'Content-Type: application/json' \
   -d '{"username":"cesar","password":"cesar"}'
 ```
@@ -92,10 +92,10 @@ curl -X POST localhost:8181/auth/token \
 ```
 
 ```bash
-curl localhost:8181/actors -H "Authorization: Bearer $TOKEN"
+curl localhost:8181/api/v1/actors -H "Authorization: Bearer $TOKEN"
 ```
 
-Every endpoint except `POST /auth/token` requires a valid token.
+Every path of the API starts with `/api/v1`. Every endpoint except `POST /api/v1/auth/token` requires a valid token.
 
 Development fixture logins (from `auth-fixture.sql`, local use only):
 
@@ -116,7 +116,7 @@ Development fixture logins (from `auth-fixture.sql`, local use only):
 
 The docs open without a login; the calls they describe still need a token. In Swagger UI:
 
-1. Open **Auth → POST /auth/token**, choose *Try it out*, send a fixture login and copy `accessToken`.
+1. Open **Auth → POST /api/v1/auth/token**, choose *Try it out*, send a fixture login and copy `accessToken`.
 2. Click **Authorize**, paste the token and confirm. It lasts 30 minutes.
 3. Every other operation now runs as that staff member. The rental flow reads top to bottom:
    Films, then Reservations, then Rentals.

@@ -101,6 +101,10 @@ config/      → security / OAuth2 config, OpenAPI description
 
 Key conventions to preserve when touching this code:
 
+- **Every path starts with `/api/v1`**, written in the controller as `@RequestMapping(ApiVersion.V1 + "/films")`.
+  It has to be there, not in a global prefix setting: `WebMvcLinkBuilder` builds the links from that
+  annotation. This file leaves the prefix out of its examples. For a V2, add new controllers only for
+  the resources whose contract changes.
 - **Business layer always returns HATEOAS types** (`EntityModel<T>` / `PagedModel<EntityModel<T>>`), not raw DTOs. For a new resource:
   - one `XModelAssembler` in `business/` builds the item links (`self`, collection, related) via `WebMvcLinkBuilder`;
   - a link to an action that takes the login (`Principal`) is the item link plus `.slash("<segment>")`,
@@ -155,7 +159,7 @@ springdoc-openapi. The docs paths are open (`GET` only) in `WebSecurityConfigura
 operation still needs the token, except `POST /auth/token`, which opts out with an empty
 `@SecurityRequirements`.
 
-For a new endpoint (`ApiDocsTest` fails on the first two):
+For a new endpoint (`ApiDocsTest` fails on the first two, and on a path outside `/api/v1`):
 
 - **`@Operation(summary = ...)` on every handler.**
 - **List every response it returns, the success too.** Once a handler declares any `@ApiResponse`,

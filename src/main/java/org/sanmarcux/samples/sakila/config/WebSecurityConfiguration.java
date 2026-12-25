@@ -1,5 +1,6 @@
 package org.sanmarcux.samples.sakila.config;
 
+import org.sanmarcux.samples.sakila.controller.ApiVersion;
 import org.sanmarcux.samples.sakila.dao.StaffRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.security.autoconfigure.actuate.web.servlet.EndpointRequest;
@@ -175,7 +176,7 @@ public class WebSecurityConfiguration {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/auth/token").permitAll()
+                        .requestMatchers(HttpMethod.POST, ApiVersion.V1 + "/auth/token").permitAll()
                         .requestMatchers("/error").permitAll()
                         // The API's description is public; every call it describes still needs a token.
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs*", "/v3/api-docs/**",

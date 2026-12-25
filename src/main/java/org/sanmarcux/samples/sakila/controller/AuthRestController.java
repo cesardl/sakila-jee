@@ -42,7 +42,7 @@ import java.util.Map;
  */
 @Tag(name = "Auth")
 @RestController
-@RequestMapping("/auth")
+@RequestMapping(ApiVersion.V1 + "/auth")
 public class AuthRestController {
 
     private static final Logger LOG = LoggerFactory.getLogger(AuthRestController.class);

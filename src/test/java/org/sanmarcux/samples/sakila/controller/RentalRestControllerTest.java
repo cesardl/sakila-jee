@@ -36,7 +36,7 @@ class RentalRestControllerTest {
     /** Rental 1 of the sample data: a 4-day film, back after two days. */
     @Test
     void readReturnedRental() throws Exception {
-        mockMvc.perform(get("/rentals/1"))
+        mockMvc.perform(get("/api/v1/rentals/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.inventoryId", is(367)))
@@ -46,21 +46,21 @@ class RentalRestControllerTest {
                 .andExpect(jsonPath("$.customerPhone", notNullValue()))
                 .andExpect(jsonPath("$.rentalDate", is("2005-05-24T22:53:30")))
                 .andExpect(jsonPath("$.daysLate", is(0)))
-                .andExpect(jsonPath("$._links.self.href", endsWith("/rentals/1")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/rentals/1")))
                 .andExpect(jsonPath("$._links.return").doesNotExist());
     }
 
     @Test
     void unknownRentalIsNotFound() throws Exception {
-        mockMvc.perform(get("/rentals/999999")).andExpect(status().isNotFound());
-        mockMvc.perform(put("/rentals/999999/return")).andExpect(status().isNotFound());
-        mockMvc.perform(get("/rentals/open?inventoryId=999999")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/rentals/999999")).andExpect(status().isNotFound());
+        mockMvc.perform(put("/api/v1/rentals/999999/return")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/rentals/open?inventoryId=999999")).andExpect(status().isNotFound());
     }
 
     @Test
     void overdueListIsPagedAndSortedByTitle() throws Exception {
         // First row of the same query in the Sakila manual.
-        mockMvc.perform(get("/rentals/overdue?size=2"))
+        mockMvc.perform(get("/api/v1/rentals/overdue?size=2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$._embedded.rentals", hasSize(2)))
                 .andExpect(jsonPath("$._embedded.rentals[0].filmTitle", is("ACADEMY DINOSAUR")))
@@ -78,10 +78,10 @@ class RentalRestControllerTest {
         int dueYesterday = fixtures.customer();
         fixtures.openRental(fixtures.copy(fixtures.film()), dueYesterday, 4);
 
-        mockMvc.perform(get("/rentals/overdue?customerId=" + dueToday))
+        mockMvc.perform(get("/api/v1/rentals/overdue?customerId=" + dueToday))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page.totalElements", is(0)));
-        mockMvc.perform(get("/rentals/overdue?customerId=" + dueYesterday))
+        mockMvc.perform(get("/api/v1/rentals/overdue?customerId=" + dueYesterday))
                 .andExpect(jsonPath("$.page.totalElements", is(1)))
                 .andExpect(jsonPath("$._embedded.rentals[0].daysLate", is(1)))
                 .andExpect(jsonPath("$._embedded.rentals[0].lateFee", is(1.0)));
@@ -92,11 +92,11 @@ class RentalRestControllerTest {
         int copy = fixtures.copy(fixtures.film());
         int rentalId = fixtures.openRental(copy, fixtures.customer(), 5);
 
-        mockMvc.perform(get("/rentals/open?inventoryId=" + copy))
+        mockMvc.perform(get("/api/v1/rentals/open?inventoryId=" + copy))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rentalId", is(rentalId)));
 
-        String first = mockMvc.perform(put("/rentals/" + rentalId + "/return"))
+        String first = mockMvc.perform(put("/api/v1/rentals/" + rentalId + "/return"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.returnDate", notNullValue()))
                 .andExpect(jsonPath("$.daysLate", is(2)))
@@ -104,20 +104,20 @@ class RentalRestControllerTest {
                 .andExpect(jsonPath("$._links.return").doesNotExist())
                 .andReturn().getResponse().getContentAsString();
 
-        mockMvc.perform(put("/rentals/" + rentalId + "/return"))
+        mockMvc.perform(put("/api/v1/rentals/" + rentalId + "/return"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(first));
 
         assertEquals(1, fixtures.count("payment where rental_id = ? and amount = 2.00", rentalId));
         assertEquals(1, fixtures.count("payment where rental_id = ?", rentalId));
-        mockMvc.perform(get("/rentals/open?inventoryId=" + copy)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/rentals/open?inventoryId=" + copy)).andExpect(status().isNotFound());
     }
 
     @Test
     void returningOnTimeChargesNothing() throws Exception {
         int rentalId = fixtures.openRental(fixtures.copy(fixtures.film()), fixtures.customer(), 1);
 
-        mockMvc.perform(put("/rentals/" + rentalId + "/return"))
+        mockMvc.perform(put("/api/v1/rentals/" + rentalId + "/return"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.lateFee", is(0.0)));
 
@@ -129,7 +129,7 @@ class RentalRestControllerTest {
     void returningASampleRentalIsCappedAtTheReplacementCost() throws Exception {
         int rentalId = jdbc.queryForObject("select max(rental_id) from rental where return_date is null and rental_date < '2007-01-01'", Integer.class);
 
-        mockMvc.perform(put("/rentals/" + rentalId + "/return"))
+        mockMvc.perform(put("/api/v1/rentals/" + rentalId + "/return"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.daysLate", greaterThan(7000)));
 

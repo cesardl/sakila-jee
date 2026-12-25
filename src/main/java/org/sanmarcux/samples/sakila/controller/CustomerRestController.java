@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @Tag(name = "Customers")
 @RestController
-@RequestMapping("/customers")
+@RequestMapping(ApiVersion.V1 + "/customers")
 public class CustomerRestController {
 
     private static final Logger LOG = LoggerFactory.getLogger(CustomerRestController.class);

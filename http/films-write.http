@@ -14,7 +14,7 @@
 
 ### Log in.
 # @name login
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "{{username}}", "password": "{{password}}"}
@@ -22,7 +22,7 @@ Content-Type: application/json
 > ./save-token.js
 
 ### Create a film. Writes a permanent row.
-POST {{host}}/films
+POST {{host}}/api/v1/films
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 

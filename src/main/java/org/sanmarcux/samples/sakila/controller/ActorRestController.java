@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
  */
 @Tag(name = "Actors")
 @RestController
-@RequestMapping("/actors")
+@RequestMapping(ApiVersion.V1 + "/actors")
 public class ActorRestController {
 
     private static final Logger LOG = LoggerFactory.getLogger(ActorRestController.class);
