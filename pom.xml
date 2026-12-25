@@ -52,8 +52,8 @@
         <!-- SonarQube Cloud, run by .github/workflows/build.yml. It finds the JaCoCo report by itself. -->
         <sonar.host.url>https://sonarcloud.io</sonar.host.url>
         <sonar.organization>cesardl-github</sonar.organization>
-        <!-- groupId.artifactId. SonarQube Cloud must have the same key. -->
-        <sonar.projectKey>org.sanmarcux.samples.sakila.sakila-backend-spring-boot</sonar.projectKey>
+        <!-- SonarQube Cloud must have the same key. -->
+        <sonar.projectKey>org.sanmarcux.samples.sakila.backend</sonar.projectKey>
         <!-- The default is only pom.xml and src/main/java. -->
         <sonar.sources>pom.xml,src/main,Dockerfile,compose.yaml,.github/workflows</sonar.sources>
         <!-- JPA entities generated from the schema: mostly getters, and views the API does not use.

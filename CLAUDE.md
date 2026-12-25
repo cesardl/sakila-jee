@@ -206,7 +206,7 @@ sends the analysis and the JaCoCo coverage to SonarQube Cloud. CodeQL runs separ
 - **The job needs `TZ: America/Lima`**, the zone of the test database. Runners use UTC, and there
   `RentalRestControllerTest#readReturnedRental` fails.
 - **Sonar settings are in `pom.xml`**; the Maven scanner does not read a `sonar-project.properties`.
-  The project key is `groupId.artifactId`. Change it in SonarQube Cloud first, then in the pom.
+  To change the project key, rename it in SonarQube Cloud first, then in the pom.
 - `dao/model` is left out of the coverage figure only, so put new logic elsewhere or it will not count.
 - Sonar fails a pull request on any new bug or vulnerability, or under 80% coverage on new code.
 - The analysis needs the `SONAR_TOKEN` repository secret, and is skipped without it (forks, Dependabot).
