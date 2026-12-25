@@ -1,4 +1,8 @@
-# Sakila Sample Application [![Maintainability](https://api.codeclimate.com/v1/badges/77118783b8939faf1de2/maintainability)](https://codeclimate.com/github/cesardl/sakila-jee/maintainability) <a href="https://codeclimate.com/github/cesardl/sakila-jee/test_coverage"><img src="https://api.codeclimate.com/v1/badges/77118783b8939faf1de2/test_coverage" /></a>
+# Sakila Sample Application
+
+[![Build](https://github.com/cesardl/sakila-jee/actions/workflows/build.yml/badge.svg)](https://github.com/cesardl/sakila-jee/actions/workflows/build.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=org.sanmarcux.samples.sakila.backend&metric=alert_status)](https://sonarcloud.io/dashboard?id=org.sanmarcux.samples.sakila.backend)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=org.sanmarcux.samples.sakila.backend&metric=coverage)](https://sonarcloud.io/component_measures?id=org.sanmarcux.samples.sakila.backend&metric=coverage)
 
 Demo with Spring Boot and Sakila sample database from MySQL.
 
