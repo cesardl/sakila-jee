@@ -57,6 +57,9 @@ mvn spring-boot:run     # API on 8181, actuator on 8182
 
 Or start the Docker Compose stack (see the main README) and pick the `prod` environment.
 
+Every response carries an `X-Trace-Id` header. Paste it into the monitor (`http://localhost:3000`) to
+see the log lines of that one request.
+
 ## 3. Run the `.http` files
 
 Order matters only in that each file logs in first. Any file can be run standalone —

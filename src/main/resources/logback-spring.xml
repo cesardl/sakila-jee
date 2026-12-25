@@ -1,10 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Spring Boot's own console output, plus a copy of every line for the monitor. -->
 <configuration>
+    <!-- Who is asking and the trace id of the request, on every line. Boot puts it before the message.
+         "-" when there is no request, or nobody has logged in. %-2(]) is "] ": Logback would trim a
+         plain space at the end. -->
+    <property name="LOG_CORRELATION_PATTERN" value="[%X{user:--} %X{traceId:--}%-2(])"/>
+
     <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
     <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
 
-    <appender name="MONITOR" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender"/>
+    <appender name="MONITOR" class="io.opentelemetry.instrumentation.logback.appender.v1_0.OpenTelemetryAppender">
+        <!-- The trace id is sent anyway. -->
+        <mdcAttributesIncluded>user</mdcAttributesIncluded>
+    </appender>
 
     <!-- Console only. With the monitor off, sending "failed to export" to it would fail again and
          log the next one, for ever. -->

@@ -187,6 +187,12 @@ covers all three; AWS or another collector only needs a different value.
 - **The appender's version follows Boot's OpenTelemetry version.** Check it when upgrading Boot
   (`opentelemetry-logback.version` in the pom).
 - **Log SQL with `logging.level.sql`, not `spring.jpa.show-sql`**, which skips the logger.
+- **`RequestLogFilter` writes one line per request** (`PUT /api/v1/reservations/5/rental -> 409 (19 ms)`)
+  and returns the trace id in `X-Trace-Id`. The staff user and the trace id are on every line in between,
+  so log messages need not repeat them.
+- `spring.mvc.log-resolved-exception` logs the reason behind a 4xx. Do not log it again in the advices.
+- The dashboard is `monitoring/requests.json`. Edits in Grafana's UI are lost; export them to that file.
+- The log line format is in `logback-spring.xml`, because the tests replace `application.properties`.
 - Spring Security's own tracing is off: it turned every health check into two traces.
 - The API starts and runs without the monitor. Tests send nothing.
 - Grafana opens without a login, as Editor and never as Admin. The image's default is Admin for everyone.

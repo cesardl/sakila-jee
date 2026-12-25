@@ -133,7 +133,17 @@ docker compose up -d --wait monitor
 ```
 
 Open `http://localhost:3000`, no login needed. The dev app appears as `sakila-dev` and the "prod"
-stack as `sakila-prod`. **Explore → Loki** has the logs, and a line's trace id opens its trace.
+stack as `sakila-prod`. It opens on **Sakila requests**, one row per request:
+
+| To see | Do this |
+|---|---|
+| What one staff member did | Type the name in **Staff user** |
+| Every log line of one request | Click its trace id, then **Show only this request** |
+| The request you just sent from Postman or IntelliJ | Paste its `X-Trace-Id` response header into **Trace id** |
+| Anything else | **Explore → Loki** |
+
+Each console line starts the same way: `[cesar 440490928bc0420822e7804e3acc3b12]`, the staff member
+and the trace id.
 
 The dev app logs every SQL statement. For the "prod" stack, set `LOGGING_LEVEL_SQL` to `debug` in
 `compose.yaml`.

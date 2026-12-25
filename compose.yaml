@@ -78,8 +78,11 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Editor
       GF_AUTH_DISABLE_LOGIN_FORM: "true"
       GF_AUTH_BASIC_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/sakila/requests.json
     volumes:
       - monitor-data:/data
+      - ./monitoring/requests.json:/otel-lgtm/sakila/requests.json:ro
+      - ./monitoring/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/sakila.yaml:ro
 
 volumes:
   monitor-data:
