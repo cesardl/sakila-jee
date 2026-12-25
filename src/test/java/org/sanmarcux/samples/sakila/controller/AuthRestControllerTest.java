@@ -2,11 +2,8 @@ package org.sanmarcux.samples.sakila.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.sanmarcux.samples.sakila.AbstractIntegrationTest;
-import org.sanmarcux.samples.sakila.SakilaApplication;
+import org.sanmarcux.samples.sakila.IntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,9 +23,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author Cesardl
  */
-@SpringBootTest(classes = SakilaApplication.class)
-@AutoConfigureMockMvc
-class AuthRestControllerTest extends AbstractIntegrationTest {
+@IntegrationTest
+class AuthRestControllerTest {
 
     private static final String CREDENTIALS = "{\"username\":\"cesar\",\"password\":\"cesar\"}";
 

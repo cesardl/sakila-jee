@@ -16,7 +16,7 @@ Never go below 8: `explicit_defaults_for_timestamp` flipped from `0` to `1` in M
 5.7 an explicit `NULL` into a `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` column was silently
 rewritten to the current time; since 8 it is `ERROR 1048: Column ... cannot be null`. That difference
 already cost one live bug (`POST /actors`) that the 5.7 test container could not see. The
-Testcontainer in `AbstractIntegrationTest`, `compose.yaml` and the dev server use the same version for
+Testcontainer in `IntegrationTest`, `compose.yaml` and the dev server use the same version for
 exactly this reason — change them together.
 
 MySQL opens the data files of the previous LTS only (8.0 → 8.4 → 9.7). To skip one, dump and reload into
@@ -54,7 +54,7 @@ the dev database. Settings come from environment variables and a gitignored `.en
 `application.properties` is not changed for it.
 
 - **A new script in `database-model/` has to be added in three places**: the load order above,
-  `AbstractIntegrationTest` and `compose.yaml`. An existing `db-data-9` volume will not pick it up.
+  `IntegrationTest` and `compose.yaml`. An existing `db-data-9` volume will not pick it up.
 - **The database health check must use `-h 127.0.0.1`.** While the scripts load, MySQL already
   answers on its socket.
 - **Do not add `useSSL=false` to the JDBC URL there.** With a password, login then fails on a freshly
@@ -193,8 +193,9 @@ Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce th
 
 ## Tests
 
-`mvn clean verify` — tests start a throwaway `mysql:9.7.4.1` Testcontainer seeded from `database-model/` (`AbstractIntegrationTest`), so they never touch the local dev DB. Docker must be running.
+`mvn clean verify` — tests start a throwaway `mysql:9.7.4.1` Testcontainer seeded from `database-model/` (`IntegrationTest`), so they never touch the local dev DB. Docker must be running.
 
+- **A test that needs the database is annotated with `@IntegrationTest`**, which brings Spring, `MockMvc` and the container (`@ServiceConnection` supplies the URL and login). Same style as the Academic Events project.
 - The container is a **static field**, not a `@Bean`: Spring caches one context per distinct test configuration, and a bean would reload the 3.4MB dump per context.
 - Init scripts run in **alphabetical** order inside the container, hence the numeric prefixes.
 - Resource tests use `@WithMockUser`; `AuthRestControllerTest` is the one test exercising real credentials and a real signed token.

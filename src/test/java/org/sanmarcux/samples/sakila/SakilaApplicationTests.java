@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.context.ImportTestcontainers;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -17,7 +18,8 @@ import java.util.Map;
 // production topology where actuator is bound separately (127.0.0.1:8182).
 @TestPropertySource(properties = {"management.server.port=0"})
 @AutoConfigureRestTestClient
-class SakilaApplicationTests extends AbstractIntegrationTest {
+@ImportTestcontainers(IntegrationTest.Containers.class)
+class SakilaApplicationTests {
 
     @Value("${local.management.port}")
     private int mgt;

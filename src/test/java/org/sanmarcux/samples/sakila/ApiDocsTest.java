@@ -3,8 +3,6 @@ package org.sanmarcux.samples.sakila;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
@@ -28,9 +26,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * Swagger UI and the OpenAPI spec. No {@code @WithMockUser}: the docs must open without a
  * login, while the API they describe stays closed.
  */
-@SpringBootTest(classes = SakilaApplication.class)
-@AutoConfigureMockMvc
-class ApiDocsTest extends AbstractIntegrationTest {
+@IntegrationTest
+class ApiDocsTest {
 
     @Autowired
     private MockMvc mockMvc;

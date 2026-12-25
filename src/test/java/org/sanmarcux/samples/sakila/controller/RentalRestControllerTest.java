@@ -2,12 +2,9 @@ package org.sanmarcux.samples.sakila.controller;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.sanmarcux.samples.sakila.AbstractIntegrationTest;
+import org.sanmarcux.samples.sakila.IntegrationTest;
 import org.sanmarcux.samples.sakila.RentalFixtures;
-import org.sanmarcux.samples.sakila.SakilaApplication;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -19,10 +16,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(classes = SakilaApplication.class)
-@AutoConfigureMockMvc
+@IntegrationTest
 @WithMockUser(RentalFixtures.STAFF) // the business layer looks the staff member up by login
-class RentalRestControllerTest extends AbstractIntegrationTest {
+class RentalRestControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
