@@ -1,13 +1,10 @@
 package org.sanmarcux.samples.sakila.controller;
 
 import org.junit.jupiter.api.Test;
-import org.sanmarcux.samples.sakila.AbstractIntegrationTest;
-import org.sanmarcux.samples.sakila.SakilaApplication;
+import org.sanmarcux.samples.sakila.IntegrationTest;
 import org.sanmarcux.samples.sakila.dto.ActorDTO;
 import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -23,10 +20,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author Cesardl
  */
-@SpringBootTest(classes = SakilaApplication.class)
-@AutoConfigureMockMvc
-@WithMockUser // these assert resource behaviour, not authentication; see AuthRestControllerTest
-class ActorRestControllerTest extends AbstractIntegrationTest {
+@IntegrationTest
+@WithMockUser(authorities = "SCOPE_staff") // these assert resource behaviour, not authentication; see AuthRestControllerTest
+class ActorRestControllerTest {
 
     private final String actorId = "100";
     @Autowired
@@ -36,7 +32,7 @@ class ActorRestControllerTest extends AbstractIntegrationTest {
 
     @Test
     void readActors() throws Exception {
-        mockMvc.perform(get("/actors?size=2"))
+        mockMvc.perform(get("/api/v1/actors?size=2"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$._embedded.actors", hasSize(2)))
@@ -46,25 +42,25 @@ class ActorRestControllerTest extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$._embedded.actors[1].actorId", is(2)))
                 .andExpect(jsonPath("$._embedded.actors[1].firstName", is("NICK")))
                 .andExpect(jsonPath("$._embedded.actors[1].lastName", is("WAHLBERG")))
-                .andExpect(jsonPath("$._embedded.actors[0]._links.self.href", endsWith("/actors/1")))
+                .andExpect(jsonPath("$._embedded.actors[0]._links.self.href", endsWith("/api/v1/actors/1")))
                 .andExpect(jsonPath("$.page.size", is(2)))
                 .andExpect(jsonPath("$._links.next.href", containsString("page=1&size=2")));
     }
 
     @Test
     void readActor() throws Exception {
-        mockMvc.perform(get("/actors/1"))
+        mockMvc.perform(get("/api/v1/actors/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.firstName", is("PENELOPE")))
-                .andExpect(jsonPath("$._links.self.href", endsWith("/actors/1")))
-                .andExpect(jsonPath("$._links.actors.href", endsWith("/actors")))
-                .andExpect(jsonPath("$._links.films.href", endsWith("/actors/1/films")));
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/actors/1")))
+                .andExpect(jsonPath("$._links.actors.href", endsWith("/api/v1/actors")))
+                .andExpect(jsonPath("$._links.films.href", endsWith("/api/v1/actors/1/films")));
     }
 
     @Test
     void actorNotFound() throws Exception {
-        mockMvc.perform(get("/actors/1002"))
+        mockMvc.perform(get("/api/v1/actors/1002"))
                 .andExpect(status().isNotFound());
     }
 
@@ -80,7 +76,7 @@ class ActorRestControllerTest extends AbstractIntegrationTest {
         payload.setFirstName("CREATED");
         payload.setLastName("BYTEST");
 
-        String location = this.mockMvc.perform(post("/actors")
+        String location = this.mockMvc.perform(post("/api/v1/actors")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(payload)))
                 .andExpect(status().isCreated())
@@ -99,7 +95,7 @@ class ActorRestControllerTest extends AbstractIntegrationTest {
 
     @Test
     void readSingleFilm() throws Exception {
-        mockMvc.perform(get("/actors/1/films/1"))
+        mockMvc.perform(get("/api/v1/actors/1/films/1"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$.filmId", is(1)))
@@ -108,41 +104,41 @@ class ActorRestControllerTest extends AbstractIntegrationTest {
                 // language was silently null here until the Film -> FilmDTO post-converter
                 // was added; only the paged /films endpoint populated it.
                 .andExpect(jsonPath("$.language.name", is("English")))
-                .andExpect(jsonPath("$._links.self.href", endsWith("/films/1")))
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/films/1")))
                 .andExpect(jsonPath("$._links.self.href", not(containsString("/actors/"))));
     }
 
     @Test
     void actorDoNotParticipateInFilm() throws Exception {
-        mockMvc.perform(get("/actors/" + actorId + "/films/10"))
+        mockMvc.perform(get("/api/v1/actors/" + actorId + "/films/10"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
     void readFilms() throws Exception {
-        mockMvc.perform(get("/actors/" + actorId + "/films"))
+        mockMvc.perform(get("/api/v1/actors/" + actorId + "/films"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$._embedded.films", hasSize(24)))
                 .andExpect(jsonPath("$._embedded.films[0].language.name", is("English")))
                 .andExpect(jsonPath("$._embedded.films[0]._links.self.href", containsString("/films/")))
-                .andExpect(jsonPath("$._links.self.href", endsWith("/actors/" + actorId + "/films")))
-                .andExpect(jsonPath("$._links.actor.href", endsWith("/actors/" + actorId)));
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/actors/" + actorId + "/films")))
+                .andExpect(jsonPath("$._links.actor.href", endsWith("/api/v1/actors/" + actorId)));
     }
 
     @Test
     void filmsOfUnknownActor() throws Exception {
-        mockMvc.perform(get("/actors/1002/films")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/actors/1002/films")).andExpect(status().isNotFound());
     }
 
     @Test
     void createActorParticipationInFilm() throws Exception {
-        this.mockMvc.perform(put("/actors/" + actorId + "/films/3")
+        this.mockMvc.perform(put("/api/v1/actors/" + actorId + "/films/3")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(new FilmDTO())))
                 .andExpect(status().isOk());
 
-        this.mockMvc.perform(delete("/actors/" + actorId + "/films/3"))
+        this.mockMvc.perform(delete("/api/v1/actors/" + actorId + "/films/3"))
                 .andExpect(status().isNoContent());
     }
 
@@ -158,7 +154,7 @@ class ActorRestControllerTest extends AbstractIntegrationTest {
         payload.setFirstName("PATCH");
         payload.setLastName("SUBJECT");
 
-        String location = this.mockMvc.perform(post("/actors")
+        String location = this.mockMvc.perform(post("/api/v1/actors")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(payload)))
                 .andExpect(status().isCreated())

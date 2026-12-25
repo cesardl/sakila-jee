@@ -31,7 +31,7 @@ import java.security.Principal;
  */
 @Tag(name = "Films")
 @RestController
-@RequestMapping("/films")
+@RequestMapping(ApiVersion.V1 + "/films")
 public class FilmRestController {
 
     private static final Logger LOG = LoggerFactory.getLogger(FilmRestController.class);

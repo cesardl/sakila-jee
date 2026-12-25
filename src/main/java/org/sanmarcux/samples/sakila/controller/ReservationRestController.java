@@ -22,7 +22,7 @@ import java.security.Principal;
 
 @Tag(name = "Reservations")
 @RestController
-@RequestMapping("/reservations")
+@RequestMapping(ApiVersion.V1 + "/reservations")
 public class ReservationRestController {
 
     private static final Logger LOG = LoggerFactory.getLogger(ReservationRestController.class);

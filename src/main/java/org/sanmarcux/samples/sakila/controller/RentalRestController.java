@@ -19,7 +19,7 @@ import java.security.Principal;
 
 @Tag(name = "Rentals")
 @RestController
-@RequestMapping("/rentals")
+@RequestMapping(ApiVersion.V1 + "/rentals")
 public class RentalRestController {
 
     private static final Logger LOG = LoggerFactory.getLogger(RentalRestController.class);

@@ -1,14 +1,11 @@
 package org.sanmarcux.samples.sakila.controller;
 
 import org.junit.jupiter.api.Test;
-import org.sanmarcux.samples.sakila.AbstractIntegrationTest;
-import org.sanmarcux.samples.sakila.SakilaApplication;
+import org.sanmarcux.samples.sakila.IntegrationTest;
 import org.sanmarcux.samples.sakila.dto.AddressDTO;
 import org.sanmarcux.samples.sakila.dto.CustomerDTO;
 import org.sanmarcux.samples.sakila.dto.StoreDTO;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.hateoas.MediaTypes;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -27,10 +24,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author Cesardl
  */
-@SpringBootTest(classes = SakilaApplication.class)
-@AutoConfigureMockMvc
-@WithMockUser // these assert resource behaviour, not authentication; see AuthRestControllerTest
-class CustomerRestControllerTest extends AbstractIntegrationTest {
+@IntegrationTest
+@WithMockUser(authorities = "SCOPE_staff") // these assert resource behaviour, not authentication; see AuthRestControllerTest
+class CustomerRestControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,24 +36,24 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
 
     @Test
     void readCustomers() throws Exception {
-        mockMvc.perform(get("/customers"))
+        mockMvc.perform(get("/api/v1/customers"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaTypes.HAL_JSON))
                 .andExpect(jsonPath("$._embedded.customers", hasSize(20)))
                 .andExpect(jsonPath("$._embedded.customers[0].firstName", is("MARY")))
-                .andExpect(jsonPath("$._embedded.customers[0]._links.self.href", endsWith("/customers/1")))
+                .andExpect(jsonPath("$._embedded.customers[0]._links.self.href", endsWith("/api/v1/customers/1")))
                 .andExpect(jsonPath("$.page.totalElements", greaterThanOrEqualTo(599)))
                 .andExpect(jsonPath("$._links.next.href", containsString("page=1&size=20")));
     }
 
     @Test
     void unknownSortPropertyIsAClientError() throws Exception {
-        mockMvc.perform(get("/customers?sort=nope")).andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/v1/customers?sort=nope")).andExpect(status().isBadRequest());
     }
 
     @Test
     void readCustomer() throws Exception {
-        mockMvc.perform(get("/customers/1"))
+        mockMvc.perform(get("/api/v1/customers/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.customerId", is(1)))
                 .andExpect(jsonPath("$.firstName", is("MARY")))
@@ -66,7 +62,7 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
 
     @Test
     void customerNotFound() throws Exception {
-        mockMvc.perform(get("/customers/99999")).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/customers/99999")).andExpect(status().isNotFound());
     }
 
     /**
@@ -76,7 +72,7 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
      */
     @Test
     void createCustomer() throws Exception {
-        this.mockMvc.perform(post("/customers")
+        this.mockMvc.perform(post("/api/v1/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(buildCustomer())))
                 .andExpect(status().isCreated())
@@ -94,7 +90,7 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
         CustomerDTO customer = buildCustomer();
         customer.setActive(false);
 
-        this.mockMvc.perform(post("/customers")
+        this.mockMvc.perform(post("/api/v1/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(customer)))
                 .andExpect(status().isCreated())
@@ -109,7 +105,7 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
         CustomerDTO customer = buildCustomer();
         customer.getStore().setStoreId(9999);
 
-        this.mockMvc.perform(post("/customers")
+        this.mockMvc.perform(post("/api/v1/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(customer)))
                 .andExpect(status().isNotFound());
@@ -124,7 +120,7 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
         CustomerDTO customer = buildCustomer();
         customer.setStore(null);
 
-        this.mockMvc.perform(post("/customers")
+        this.mockMvc.perform(post("/api/v1/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(customer)))
                 .andExpect(status().isBadRequest());
@@ -135,7 +131,7 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
         CustomerDTO customer = buildCustomer();
         customer.setAddress(new AddressDTO());
 
-        this.mockMvc.perform(post("/customers")
+        this.mockMvc.perform(post("/api/v1/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(customer)))
                 .andExpect(status().isBadRequest());
@@ -151,7 +147,7 @@ class CustomerRestControllerTest extends AbstractIntegrationTest {
      */
     @Test
     void replaceCustomerReturns200() throws Exception {
-        String location = this.mockMvc.perform(post("/customers")
+        String location = this.mockMvc.perform(post("/api/v1/customers")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(buildCustomer())))
                 .andExpect(status().isCreated())

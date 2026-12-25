@@ -1,0 +1,11 @@
+# Tells Grafana to load the dashboard next to this file.
+apiVersion: 1
+
+providers:
+  - name: Sakila
+    type: file
+    # Above 10 Grafana reads the folder again. At 10 or less it waits for a file event, which a
+    # Windows folder does not send.
+    updateIntervalSeconds: 30
+    options:
+      path: /otel-lgtm/sakila

@@ -8,21 +8,24 @@ Spring Boot 4 / Java 21 REST backend over the MySQL "Sakila" sample database (fi
 
 ## Database setup
 
-**The one hard requirement is MySQL 8.** Everything else below — port, database user, password,
-container name — is configuration: change it freely, point `spring.datasource.*` at whatever you
-used, and the app works. Change the *server version* and something will break, quietly.
+**The one hard requirement is the MySQL version: 9.7 (LTS).** Everything else below — port, database
+user, password, container name — is configuration: change it freely, point `spring.datasource.*` at
+whatever you used, and the app works. Change the *server version* and something will break, quietly.
 
-Why 8 specifically: `explicit_defaults_for_timestamp` flipped from `0` to `1` in MySQL 8.0.2. On
+Never go below 8: `explicit_defaults_for_timestamp` flipped from `0` to `1` in MySQL 8.0.2. On
 5.7 an explicit `NULL` into a `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP` column was silently
-rewritten to the current time; on 8 it is `ERROR 1048: Column ... cannot be null`. That difference
+rewritten to the current time; since 8 it is `ERROR 1048: Column ... cannot be null`. That difference
 already cost one live bug (`POST /actors`) that the 5.7 test container could not see. The
-Testcontainer in `AbstractIntegrationTest` is pinned to 8 for exactly this reason — keep it and the
-dev server on the same major version.
+Testcontainer in `IntegrationTest`, `compose.yaml` and the dev server use the same version for
+exactly this reason — change them together.
+
+MySQL opens the data files of the previous LTS only (8.0 → 8.4 → 9.7). To skip one, dump and reload into
+a new volume.
 
 Local dev via Docker (port and credentials here are examples, not requirements):
 
 ```
-docker run --name sakila-db -p 3312:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e TZ='America/Lima' -d mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
+docker run --name sakila-db -p 3314:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e TZ='America/Lima' -d mysql:9.7.4.1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
 ```
 
 Then load the scripts (below) and create the application account from the snippet at the top of
@@ -40,7 +43,7 @@ Load `database-model/` scripts **in this order** — `sakila-schema.sql`, then `
 
 `auth-fixture.sql` replaced the old `data.sql`, which was a Travis-era minimal extraction whose rows now collide with the full dump.
 
-The committed config points at `jdbc:mysql://localhost:3312/sakila`; app on `8181`, actuator on `8182`. Ports again: config, not contract.
+The committed config points at `jdbc:mysql://localhost:3314/sakila`; app on `8181`, actuator on `8182`. Ports again: config, not contract.
 `management.server.address` is `cesardl-desktop`, this desktop's Tailscale name, so the second
 station can reach the actuator; use `127.0.0.1` on any other machine.
 
@@ -51,7 +54,7 @@ the dev database. Settings come from environment variables and a gitignored `.en
 `application.properties` is not changed for it.
 
 - **A new script in `database-model/` has to be added in three places**: the load order above,
-  `AbstractIntegrationTest` and `compose.yaml`. An existing `db-data` volume will not pick it up.
+  `IntegrationTest` and `compose.yaml`. An existing `db-data-9` volume will not pick it up.
 - **The database health check must use `-h 127.0.0.1`.** While the scripts load, MySQL already
   answers on its socket.
 - **Do not add `useSSL=false` to the JDBC URL there.** With a password, login then fails on a freshly
@@ -98,6 +101,10 @@ config/      → security / OAuth2 config, OpenAPI description
 
 Key conventions to preserve when touching this code:
 
+- **Every path starts with `/api/v1`**, written in the controller as `@RequestMapping(ApiVersion.V1 + "/films")`.
+  It has to be there, not in a global prefix setting: `WebMvcLinkBuilder` builds the links from that
+  annotation. This file leaves the prefix out of its examples. For a V2, add new controllers only for
+  the resources whose contract changes.
 - **Business layer always returns HATEOAS types** (`EntityModel<T>` / `PagedModel<EntityModel<T>>`), not raw DTOs. For a new resource:
   - one `XModelAssembler` in `business/` builds the item links (`self`, collection, related) via `WebMvcLinkBuilder`;
   - a link to an action that takes the login (`Principal`) is the item link plus `.slash("<segment>")`,
@@ -119,7 +126,7 @@ Key conventions to preserve when touching this code:
 - **`last_update` is owned by the database, never by Java.** Every such column in Sakila is
   `TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`, so all of them map as
   `@Column(..., insertable = false, updatable = false)` and no business code sets them. Leaving one
-  insertable makes an omitted value an explicit `NULL`, which MySQL 8 rejects; leaving one updatable
+  insertable makes an omitted value an explicit `NULL`, which MySQL rejects; leaving one updatable
   makes Hibernate write back the stale loaded value and suppress `ON UPDATE`. `customer.create_date`
   is the sole exception — it has no default, so `CustomerBusinessImpl.save()` sets it.
 - **Don't substitute static values for payload data.** Resolve what the client sent (see
@@ -152,7 +159,7 @@ springdoc-openapi. The docs paths are open (`GET` only) in `WebSecurityConfigura
 operation still needs the token, except `POST /auth/token`, which opts out with an empty
 `@SecurityRequirements`.
 
-For a new endpoint (`ApiDocsTest` fails on the first two):
+For a new endpoint (`ApiDocsTest` fails on the first two, and on a path outside `/api/v1`):
 
 - **`@Operation(summary = ...)` on every handler.**
 - **List every response it returns, the success too.** Once a handler declares any `@ApiResponse`,
@@ -169,10 +176,34 @@ from the jar's manifest (`spring.application.version`), so it reads `dev` in tes
 At startup springdoc warns that the docs are on by default. That is expected. To hide them in the
 Compose stack, set `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLED` to `false`.
 
+## Monitoring
+
+The app sends logs, traces and metrics over OpenTelemetry to the `monitor` container
+(`grafana/otel-lgtm`: Grafana, Loki, Tempo, Prometheus). One property, `management.opentelemetry.otlp.endpoint`,
+covers all three; AWS or another collector only needs a different value.
+
+- **Boot does not send logs by itself.** `logback-spring.xml` declares the appender and
+  `ObservabilityConfiguration` hands it the exporter.
+- **The appender's version follows Boot's OpenTelemetry version.** Check it when upgrading Boot
+  (`opentelemetry-logback.version` in the pom).
+- **Log SQL with `logging.level.sql`, not `spring.jpa.show-sql`**, which skips the logger.
+- **`RequestLogFilter` writes one line per request** (`PUT /api/v1/reservations/5/rental -> 409 (19 ms)`)
+  and returns the trace id in `X-Trace-Id`. The staff user and the trace id are on every line in between,
+  so log messages need not repeat them.
+- `spring.mvc.log-resolved-exception` logs the reason behind a 4xx. Do not log it again in the advices.
+- The dashboard is `monitoring/requests.json`. Edits in Grafana's UI are lost; export them to that file.
+- The log line format is in `logback-spring.xml`, because the tests replace `application.properties`.
+- Spring Security's own tracing is off: it turned every health check into two traces.
+- The API starts and runs without the monitor. Tests send nothing.
+- Grafana opens without a login, as Editor and never as Admin. The image's default is Admin for everyone.
+
 ## Security
 
 JWT bearer tokens, all wired in `config/WebSecurityConfiguration.java`:
 
+- **Staff only.** The token carries `scope: staff` and the API requires it, so being logged in is not
+  enough. Customers renting on their own is planned: give them another scope and open only the paths
+  they need. Tests use `@WithMockUser(authorities = "SCOPE_staff")`.
 - `POST /auth/token` (`controller/AuthRestController`) authenticates against the `staff` table and returns an HS256 token; every other endpoint requires `Authorization: Bearer <token>`.
 - Signing uses Spring Security's own Nimbus support (`spring-boot-starter-security-oauth2-resource-server`) — **no third-party JWT library**. Note the Boot 4 starter rename: `spring-boot-starter-oauth2-resource-server` is deprecated.
 - The signing key comes from the `JWT_SECRET` env var via `${jwt.secret}` with **no fallback** — `application.properties` is committed, so a literal default would be a published key. The app won't start without it.
@@ -190,8 +221,9 @@ Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce th
 
 ## Tests
 
-`mvn clean verify` — tests start a throwaway `mysql:8.0.46` Testcontainer seeded from `database-model/` (`AbstractIntegrationTest`), so they never touch the local dev DB. Docker must be running.
+`mvn clean verify` — tests start a throwaway `mysql:9.7.4.1` Testcontainer seeded from `database-model/` (`IntegrationTest`), so they never touch the local dev DB. Docker must be running.
 
+- **A test that needs the database is annotated with `@IntegrationTest`**, which brings Spring, `MockMvc` and the container (`@ServiceConnection` supplies the URL and login). Same style as the Academic Events project.
 - The container is a **static field**, not a `@Bean`: Spring caches one context per distinct test configuration, and a bean would reload the 3.4MB dump per context.
 - Init scripts run in **alphabetical** order inside the container, hence the numeric prefixes.
 - Resource tests use `@WithMockUser`; `AuthRestControllerTest` is the one test exercising real credentials and a real signed token.

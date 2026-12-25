@@ -1,8 +1,14 @@
-# Sakila Sample Application [![Maintainability](https://api.codeclimate.com/v1/badges/77118783b8939faf1de2/maintainability)](https://codeclimate.com/github/cesardl/sakila-jee/maintainability) <a href="https://codeclimate.com/github/cesardl/sakila-jee/test_coverage"><img src="https://api.codeclimate.com/v1/badges/77118783b8939faf1de2/test_coverage" /></a>
+# Sakila Sample Application
+
+[![Build](https://github.com/cesardl/sakila-jee/actions/workflows/build.yml/badge.svg)](https://github.com/cesardl/sakila-jee/actions/workflows/build.yml)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=org.sanmarcux.samples.sakila.backend&metric=alert_status)](https://sonarcloud.io/dashboard?id=org.sanmarcux.samples.sakila.backend)
+[![Coverage](https://sonarcloud.io/api/project_badges/measure?project=org.sanmarcux.samples.sakila.backend&metric=coverage)](https://sonarcloud.io/component_measures?id=org.sanmarcux.samples.sakila.backend&metric=coverage)
 
 Demo with Spring Boot and Sakila sample database from MySQL.
 
-REST API secured with JWT bearer tokens, authenticating against the Sakila `staff` table.
+REST API secured with JWT bearer tokens, authenticating against the Sakila `staff` table. Only staff
+can use it: a customer rents through a staff member at the counter. Customers renting on their own is
+planned for later.
 
 ## Requirements
 
@@ -12,11 +18,11 @@ REST API secured with JWT bearer tokens, authenticating against the Sakila `staf
 
 ## Database
 
-MySQL 8 is required: 5.7 quietly accepts writes that 8 rejects. The port and passwords below
-are examples.
+The app runs on MySQL 9.7 (LTS), the version the tests use. Do not go below 8: 5.7 quietly accepts
+writes that newer versions reject. The port and passwords below are examples.
 
 ```
-docker run --name sakila-db -p 3312:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e TZ='America/Lima' -d mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
+docker run --name sakila-db -p 3314:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e TZ='America/Lima' -d mysql:9.7.4.1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
 ```
 
 ```
@@ -82,7 +88,7 @@ It is "prod-like", not production: no HTTPS, no backups, and it keeps the fixtur
 ### Authenticating
 
 ```bash
-curl -X POST localhost:8181/auth/token \
+curl -X POST localhost:8181/api/v1/auth/token \
   -H 'Content-Type: application/json' \
   -d '{"username":"cesar","password":"cesar"}'
 ```
@@ -92,10 +98,10 @@ curl -X POST localhost:8181/auth/token \
 ```
 
 ```bash
-curl localhost:8181/actors -H "Authorization: Bearer $TOKEN"
+curl localhost:8181/api/v1/actors -H "Authorization: Bearer $TOKEN"
 ```
 
-Every endpoint except `POST /auth/token` requires a valid token.
+Every path of the API starts with `/api/v1`. Every endpoint except `POST /api/v1/auth/token` requires a valid token.
 
 Development fixture logins (from `auth-fixture.sql`, local use only):
 
@@ -116,10 +122,37 @@ Development fixture logins (from `auth-fixture.sql`, local use only):
 
 The docs open without a login; the calls they describe still need a token. In Swagger UI:
 
-1. Open **Auth → POST /auth/token**, choose *Try it out*, send a fixture login and copy `accessToken`.
+1. Open **Auth → POST /api/v1/auth/token**, choose *Try it out*, send a fixture login and copy `accessToken`.
 2. Click **Authorize**, paste the token and confirm. It lasts 30 minutes.
 3. Every other operation now runs as that staff member. The rental flow reads top to bottom:
    Films, then Reservations, then Rentals.
+
+### Monitor
+
+Logs, traces and metrics go to a Grafana container, so there is no need to read the Docker console.
+It is part of the "prod" stack. For the dev app alone, start just that one:
+
+```bash
+docker compose up -d --wait monitor
+```
+
+Open `http://localhost:3000`, no login needed. The dev app appears as `sakila-dev` and the "prod"
+stack as `sakila-prod`. It opens on **Sakila requests**, one row per request:
+
+| To see | Do this |
+|---|---|
+| What one staff member did | Type the name in **Staff user** |
+| Every log line of one request | Click its trace id, then **Show only this request** |
+| The request you just sent from Postman or IntelliJ | Paste its `X-Trace-Id` response header into **Trace id** |
+| Anything else | **Explore → Loki** |
+
+Each console line starts the same way: `[cesar 440490928bc0420822e7804e3acc3b12]`, the staff member
+and the trace id.
+
+The dev app logs every SQL statement. For the "prod" stack, set `LOGGING_LEVEL_SQL` to `debug` in
+`compose.yaml`.
+
+Anyone who can reach port 3000 can read the logs, so keep it inside your own network.
 
 ## Tests
 
@@ -127,7 +160,7 @@ The docs open without a login; the calls they describe still need a token. In Sw
 mvn clean verify
 ```
 
-Tests start a throwaway `mysql:8.0.46` container seeded from `database-model/`, so they
+Tests start a throwaway `mysql:9.7.4.1` container seeded from `database-model/`, so they
 never touch the local development database and cannot drift. Docker must be running; no
 other setup is required.
 

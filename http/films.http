@@ -2,7 +2,7 @@
 
 ### Log in.
 # @name login
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "{{username}}", "password": "{{password}}"}
@@ -10,7 +10,7 @@ Content-Type: application/json
 > ./save-token.js
 
 ### Page of films.
-GET {{host}}/films?page=0&size=3
+GET {{host}}/api/v1/films?page=0&size=3
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -44,7 +44,7 @@ Authorization: Bearer {{auth_token}}
 
 ### Sorting is Spring Data's, straight off Pageable - worth pinning so a later
 # controller change cannot quietly drop it.
-GET {{host}}/films?size=1&sort=title,desc
+GET {{host}}/api/v1/films?size=1&sort=title,desc
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -58,7 +58,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Single film.
-GET {{host}}/films/1
+GET {{host}}/api/v1/films/1
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -76,7 +76,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### Unknown film -> 404.
-GET {{host}}/films/9999
+GET {{host}}/api/v1/films/9999
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -90,7 +90,7 @@ Authorization: Bearer {{auth_token}}
 # Integer->Short conversion instead of missing cleanly: a 500 where a 404 belongs, and
 # films 32768-65535 unreachable even though film_id is SMALLINT UNSIGNED (max 65535).
 # The entity now uses Integer, matching the repository, DTO and controller.
-GET {{host}}/films/40000
+GET {{host}}/api/v1/films/40000
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -100,7 +100,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### The top of the SMALLINT UNSIGNED range must also answer cleanly.
-GET {{host}}/films/65535
+GET {{host}}/api/v1/films/65535
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -114,7 +114,7 @@ Authorization: Bearer {{auth_token}}
 ### ---------------------------------------------------------------------------
 
 ### Client-supplied id on create -> 400.
-POST {{host}}/films
+POST {{host}}/api/v1/films
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
@@ -133,7 +133,7 @@ Content-Type: application/json
 %}
 
 ### Unregistered language -> 404.
-POST {{host}}/films
+POST {{host}}/api/v1/films
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
@@ -151,7 +151,7 @@ Content-Type: application/json
 %}
 
 ### Missing required field -> 400.
-POST {{host}}/films
+POST {{host}}/api/v1/films
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 

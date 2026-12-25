@@ -6,7 +6,7 @@
 
 ### Log in. The staff member decides which store the stock is counted in.
 # @name login
-POST {{host}}/auth/token
+POST {{host}}/api/v1/auth/token
 Content-Type: application/json
 
 {"username": "{{username}}", "password": "{{password}}"}
@@ -14,7 +14,7 @@ Content-Type: application/json
 > ./save-token.js
 
 ### 1. Search by title.
-GET {{host}}/films?title=academy dino
+GET {{host}}/api/v1/films?title=academy dino
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -44,7 +44,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### 3. Does the customer owe anything?
-GET {{host}}/rentals/overdue?customerId=3
+GET {{host}}/api/v1/rentals/overdue?customerId=3
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -57,7 +57,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### 4. Reserve: holds one copy for ten minutes.
-POST {{host}}/reservations
+POST {{host}}/api/v1/reservations
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
@@ -75,7 +75,7 @@ Content-Type: application/json
 %}
 
 ### 4b. Same request again -> the same reservation, not a second copy.
-POST {{host}}/reservations
+POST {{host}}/api/v1/reservations
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 
@@ -144,7 +144,7 @@ Authorization: Bearer {{auth_token}}
 %}
 
 ### 7. Who is late, and what do they owe so far?
-GET {{host}}/rentals/overdue?size=5
+GET {{host}}/api/v1/rentals/overdue?size=5
 Authorization: Bearer {{auth_token}}
 
 > {%
@@ -159,7 +159,7 @@ Authorization: Bearer {{auth_token}}
 
 ### A customer with overdue DVDs may not reserve -> 409 with the reason.
 # Customer 75 has had three DVDs out since 2005-2006.
-POST {{host}}/reservations
+POST {{host}}/api/v1/reservations
 Authorization: Bearer {{auth_token}}
 Content-Type: application/json
 

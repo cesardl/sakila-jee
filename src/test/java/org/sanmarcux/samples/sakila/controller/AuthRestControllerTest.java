@@ -2,14 +2,18 @@ package org.sanmarcux.samples.sakila.controller;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
-import org.sanmarcux.samples.sakila.AbstractIntegrationTest;
-import org.sanmarcux.samples.sakila.SakilaApplication;
+import org.sanmarcux.samples.sakila.IntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
 
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -26,18 +30,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  *
  * @author Cesardl
  */
-@SpringBootTest(classes = SakilaApplication.class)
-@AutoConfigureMockMvc
-class AuthRestControllerTest extends AbstractIntegrationTest {
+@IntegrationTest
+class AuthRestControllerTest {
 
     private static final String CREDENTIALS = "{\"username\":\"cesar\",\"password\":\"cesar\"}";
 
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JwtEncoder jwtEncoder;
+
     @Test
     void issuesTokenAndAcceptsItOnAProtectedEndpoint() throws Exception {
-        String body = mockMvc.perform(post("/auth/token")
+        String body = mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(CREDENTIALS))
                 .andExpect(status().isOk())
@@ -47,25 +53,37 @@ class AuthRestControllerTest extends AbstractIntegrationTest {
 
         String token = JsonPath.read(body, "$.accessToken");
 
-        mockMvc.perform(get("/actors?size=1")
+        mockMvc.perform(get("/api/v1/actors?size=1")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
                 .andExpect(status().isOk());
     }
 
     @Test
     void rejectsProtectedEndpointWithoutToken() throws Exception {
-        mockMvc.perform(get("/actors")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/actors")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsAValidTokenThatIsNotForStaff() throws Exception {
+        Instant now = Instant.now();
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).type("JWT").build(),
+                JwtClaimsSet.builder().subject("MARY.SMITH").claim("scope", "customer")
+                        .issuedAt(now).expiresAt(now.plusSeconds(60)).build())).getTokenValue();
+
+        mockMvc.perform(get("/api/v1/actors").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 
     @Test
     void rejectsGarbageToken() throws Exception {
-        mockMvc.perform(get("/actors").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
+        mockMvc.perform(get("/api/v1/actors").header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void rejectsWrongPassword() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"cesar\",\"password\":\"wrong\"}"))
                 .andExpect(status().isUnauthorized())
@@ -74,7 +92,7 @@ class AuthRestControllerTest extends AbstractIntegrationTest {
 
     @Test
     void rejectsUnknownUserIdenticallyToWrongPassword() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"nobody\",\"password\":\"whatever\"}"))
                 .andExpect(status().isUnauthorized())
@@ -87,7 +105,7 @@ class AuthRestControllerTest extends AbstractIntegrationTest {
      */
     @Test
     void rejectsStaffWithNullPassword() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"Jon\",\"password\":\"anything\"}"))
                 .andExpect(status().isUnauthorized())
@@ -101,7 +119,7 @@ class AuthRestControllerTest extends AbstractIntegrationTest {
      */
     @Test
     void rejectsDisabledStaffAccount() throws Exception {
-        mockMvc.perform(post("/auth/token")
+        mockMvc.perform(post("/api/v1/auth/token")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"disabled\",\"password\":\"cesar\"}"))
                 .andExpect(status().isUnauthorized())
@@ -114,7 +132,7 @@ class AuthRestControllerTest extends AbstractIntegrationTest {
      */
     @Test
     void allowsCorsPreflightWithoutAuthentication() throws Exception {
-        mockMvc.perform(options("/actors")
+        mockMvc.perform(options("/api/v1/actors")
                         .header(HttpHeaders.ORIGIN, "http://localhost:5173")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
                 .andExpect(status().isOk())

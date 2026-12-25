@@ -42,7 +42,7 @@ import java.util.Map;
  */
 @Tag(name = "Auth")
 @RestController
-@RequestMapping("/auth")
+@RequestMapping(ApiVersion.V1 + "/auth")
 public class AuthRestController {
 
     private static final Logger LOG = LoggerFactory.getLogger(AuthRestController.class);
@@ -78,15 +78,16 @@ public class AuthRestController {
         Authentication authentication = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(request.username(), request.password()));
 
+        LOG.info("{} logged in", authentication.getName());
+
         Instant now = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
                 .issuer(ISSUER)
                 .issuedAt(now)
                 .expiresAt(now.plus(TTL))
                 .subject(authentication.getName())
-                // Single coarse scope. Add a JwtAuthenticationConverter alongside the first
-                // @PreAuthorize that needs finer granularity, not before.
-                .claim("scope", "api")
+                // WebSecurityConfiguration requires it. Customers will need a scope of their own.
+                .claim("scope", "staff")
                 .build();
 
         // The "typ" header must be set explicitly: NimbusJwtEncoder omits it when no header
