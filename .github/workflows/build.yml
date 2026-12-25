@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and SonarQube analysis
+    runs-on: ubuntu-latest
+    env:
+      # Job level so that the Sonar step's "if" can see it. Empty on fork and Dependabot pull requests.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      # The JVM must use the zone of the test database (AbstractIntegrationTest). Runners use UTC,
+      # which moves the rental dates by five hours and fails the tests.
+      TZ: America/Lima
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # full history for Sonar blame and new-code detection
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # The tests start their own MySQL with Testcontainers, so no service is needed.
+      - name: Build and test
+        run: mvn -B -ntp clean verify
+
+      - name: SonarQube analysis
+        if: env.SONAR_TOKEN != ''
+        run: mvn -B -ntp sonar:sonar

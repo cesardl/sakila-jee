@@ -23,7 +23,14 @@
         <license/>
     </licenses>
     <developers>
-        <developer/>
+        <developer>
+            <name>Cesar Diaz</name>
+            <url>https://lacuevadeyogui.wordpress.com/</url>
+            <roles>
+                <role>architect</role>
+                <role>developer</role>
+            </roles>
+        </developer>
     </developers>
     <scm>
         <connection/>
@@ -41,6 +48,18 @@
 
         <modelmapper.version>3.2.6</modelmapper.version>
         <springdoc.version>3.3.0</springdoc.version>
+
+        <!-- SonarQube Cloud, run by .github/workflows/build.yml. It finds the JaCoCo report by itself. -->
+        <sonar.host.url>https://sonarcloud.io</sonar.host.url>
+        <sonar.organization>cesardl-github</sonar.organization>
+        <!-- SonarQube Cloud must have the same key. -->
+        <sonar.projectKey>org.sanmarcux.samples.sakila.backend</sonar.projectKey>
+        <!-- The default is only pom.xml and src/main/java. -->
+        <sonar.sources>pom.xml,src/main,Dockerfile,compose.yaml,.github/workflows</sonar.sources>
+        <!-- JPA entities generated from the schema: mostly getters, and views the API does not use.
+             Only coverage skips them, Sonar still checks the code. This also hides Rating and the
+             two converters, which have tests. -->
+        <sonar.coverage.exclusions>**/dao/model/**</sonar.coverage.exclusions>
     </properties>
 
     <dependencies>
@@ -152,6 +171,16 @@
     </dependencies>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Sets the version that "mvn sonar:sonar" uses. -->
+                <plugin>
+                    <groupId>org.sonarsource.scanner.maven</groupId>
+                    <artifactId>sonar-maven-plugin</artifactId>
+                    <version>5.9.0.7382</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
