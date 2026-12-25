@@ -131,6 +131,9 @@ Tests start a throwaway `mysql:8.0.46` container seeded from `database-model/`, 
 never touch the local development database and cannot drift. Docker must be running; no
 other setup is required.
 
+GitHub Actions runs the same command on every pull request and sends the coverage to
+[SonarQube Cloud](https://sonarcloud.io/project/overview?id=cesardl_sakila-jee).
+
 ## Inspiration
 
 - [Building REST services with Spring](https://spring.io/guides/tutorials/rest)

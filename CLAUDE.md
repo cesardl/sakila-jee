@@ -196,4 +196,17 @@ Boot 4 / Security 7 gotchas already hit and solved here — don't reintroduce th
 - Init scripts run in **alphabetical** order inside the container, hence the numeric prefixes.
 - Resource tests use `@WithMockUser`; `AuthRestControllerTest` is the one test exercising real credentials and a real signed token.
 
-No CI builds or tests the code — `.travis.yml` was deleted (Travis's OSS tier is gone, and it had silently been loading a fixture that could not satisfy the tests), so run `mvn clean verify` before pushing. GitHub does run CodeQL and SonarCloud on every pull request, and SonarCloud fails it on any new bug or vulnerability.
+## CI
+
+`.github/workflows/build.yml` runs `mvn clean verify` on every pull request and push to `master`, then
+sends the analysis and the JaCoCo coverage to SonarQube Cloud (`cesardl_sakila-jee`). CodeQL runs
+separately. Still run `mvn clean verify` before pushing.
+
+- **Keep Automatic Analysis off in SonarCloud.** It never runs the tests, so it has no coverage, and the
+  workflow's analysis fails while it is on.
+- **The job needs `TZ: America/Lima`**, the zone of the test database. Runners use UTC, and there
+  `RentalRestControllerTest#readReturnedRental` fails.
+- **Sonar settings are in `pom.xml`**; the Maven scanner does not read a `sonar-project.properties`.
+- `dao/model` is left out of the coverage figure only, so put new logic elsewhere or it will not count.
+- Sonar fails a pull request on any new bug or vulnerability, or under 80% coverage on new code.
+- The analysis needs the `SONAR_TOKEN` repository secret, and is skipped without it (forks, Dependabot).
