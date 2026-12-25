@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * @author Cesardl
  */
 @IntegrationTest
-@WithMockUser // these assert resource behaviour, not authentication; see AuthRestControllerTest
+@WithMockUser(authorities = "SCOPE_staff") // these assert resource behaviour, not authentication; see AuthRestControllerTest
 class ActorRestControllerTest {
 
     private final String actorId = "100";

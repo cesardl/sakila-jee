@@ -8,9 +8,11 @@ import org.sanmarcux.samples.sakila.RentalFixtures;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,7 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @IntegrationTest
-@WithMockUser(RentalFixtures.STAFF) // the store comes from the staff member behind the login
+@WithMockUser(value = RentalFixtures.STAFF, authorities = "SCOPE_staff") // the store comes from the staff member behind the login
 class ReservationRestControllerTest {
 
     private static final int RACERS = 8;
@@ -211,14 +213,18 @@ class ReservationRestControllerTest {
     }
 
     // The user goes on the request because @WithMockUser only reaches the test's own thread.
+    private static RequestPostProcessor staff() {
+        return user(RentalFixtures.STAFF).authorities(new SimpleGrantedAuthority("SCOPE_staff"));
+    }
+
     private static MockHttpServletRequestBuilder reserve(int filmId, int customerId) {
-        return post("/api/v1/reservations").with(user(RentalFixtures.STAFF))
+        return post("/api/v1/reservations").with(staff())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"filmId\": " + filmId + ", \"customerId\": " + customerId + "}");
     }
 
     private static MockHttpServletRequestBuilder confirm(int reservationId) {
-        return put("/api/v1/reservations/" + reservationId + "/rental").with(user(RentalFixtures.STAFF));
+        return put("/api/v1/reservations/" + reservationId + "/rental").with(staff());
     }
 
     private static void assertOneWins(List<Integer> statuses, int everyoneElse) {

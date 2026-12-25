@@ -6,7 +6,14 @@ import org.sanmarcux.samples.sakila.IntegrationTest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.web.servlet.MockMvc;
+
+import java.time.Instant;
 
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -31,6 +38,9 @@ class AuthRestControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private JwtEncoder jwtEncoder;
+
     @Test
     void issuesTokenAndAcceptsItOnAProtectedEndpoint() throws Exception {
         String body = mockMvc.perform(post("/api/v1/auth/token")
@@ -51,6 +61,18 @@ class AuthRestControllerTest {
     @Test
     void rejectsProtectedEndpointWithoutToken() throws Exception {
         mockMvc.perform(get("/api/v1/actors")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsAValidTokenThatIsNotForStaff() throws Exception {
+        Instant now = Instant.now();
+        String token = jwtEncoder.encode(JwtEncoderParameters.from(
+                JwsHeader.with(MacAlgorithm.HS256).type("JWT").build(),
+                JwtClaimsSet.builder().subject("MARY.SMITH").claim("scope", "customer")
+                        .issuedAt(now).expiresAt(now.plusSeconds(60)).build())).getTokenValue();
+
+        mockMvc.perform(get("/api/v1/actors").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+                .andExpect(status().isForbidden());
     }
 
     @Test

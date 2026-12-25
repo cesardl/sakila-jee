@@ -17,7 +17,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @IntegrationTest
-@WithMockUser(RentalFixtures.STAFF) // the business layer looks the staff member up by login
+@WithMockUser(value = RentalFixtures.STAFF, authorities = "SCOPE_staff") // the business layer looks the staff member up by login
 class RentalRestControllerTest {
 
     @Autowired

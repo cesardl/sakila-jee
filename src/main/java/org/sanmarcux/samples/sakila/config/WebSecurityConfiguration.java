@@ -181,7 +181,8 @@ public class WebSecurityConfiguration {
                         // The API's description is public; every call it describes still needs a token.
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs*", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/swagger-ui/**").permitAll()
-                        .anyRequest().authenticated())
+                        // Staff only, not just "logged in": a customer's token must not open this API.
+                        .anyRequest().hasAuthority("SCOPE_staff"))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())

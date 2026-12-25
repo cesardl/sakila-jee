@@ -2,7 +2,9 @@
 
 Demo with Spring Boot and Sakila sample database from MySQL.
 
-REST API secured with JWT bearer tokens, authenticating against the Sakila `staff` table.
+REST API secured with JWT bearer tokens, authenticating against the Sakila `staff` table. Only staff
+can use it: a customer rents through a staff member at the counter. Customers renting on their own is
+planned for later.
 
 ## Requirements
 

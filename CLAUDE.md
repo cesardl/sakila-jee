@@ -180,6 +180,9 @@ Compose stack, set `SPRINGDOC_API_DOCS_ENABLED` and `SPRINGDOC_SWAGGER_UI_ENABLE
 
 JWT bearer tokens, all wired in `config/WebSecurityConfiguration.java`:
 
+- **Staff only.** The token carries `scope: staff` and the API requires it, so being logged in is not
+  enough. Customers renting on their own is planned: give them another scope and open only the paths
+  they need. Tests use `@WithMockUser(authorities = "SCOPE_staff")`.
 - `POST /auth/token` (`controller/AuthRestController`) authenticates against the `staff` table and returns an HS256 token; every other endpoint requires `Authorization: Bearer <token>`.
 - Signing uses Spring Security's own Nimbus support (`spring-boot-starter-security-oauth2-resource-server`) — **no third-party JWT library**. Note the Boot 4 starter rename: `spring-boot-starter-oauth2-resource-server` is deprecated.
 - The signing key comes from the `JWT_SECRET` env var via `${jwt.secret}` with **no fallback** — `application.properties` is committed, so a literal default would be a published key. The app won't start without it.

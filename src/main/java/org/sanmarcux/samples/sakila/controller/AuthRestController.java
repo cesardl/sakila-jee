@@ -84,9 +84,8 @@ public class AuthRestController {
                 .issuedAt(now)
                 .expiresAt(now.plus(TTL))
                 .subject(authentication.getName())
-                // Single coarse scope. Add a JwtAuthenticationConverter alongside the first
-                // @PreAuthorize that needs finer granularity, not before.
-                .claim("scope", "api")
+                // WebSecurityConfiguration requires it. Customers will need a scope of their own.
+                .claim("scope", "staff")
                 .build();
 
         // The "typ" header must be set explicitly: NimbusJwtEncoder omits it when no header
