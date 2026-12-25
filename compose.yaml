@@ -4,7 +4,7 @@ name: sakila
 
 services:
   db:
-    image: mysql:8.0.46
+    image: mysql:9.7.4.1
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
@@ -18,8 +18,10 @@ services:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set it in .env}
     # No "ports" on purpose: the database is not reachable from outside this stack.
     volumes:
-      - db-data:/var/lib/mysql
-      # Run in alphabetical order, and only when db-data is first created.
+      # A new name for 9.7: it cannot open files written by 8.0, so the old db-data volume stays
+      # as it was.
+      - db-data-9:/var/lib/mysql
+      # Run in alphabetical order, and only when db-data-9 is first created.
       - ./database-model/sakila-schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./database-model/sakila-data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
       - ./database-model/auth-fixture.sql:/docker-entrypoint-initdb.d/03-auth-fixture.sql:ro
@@ -44,7 +46,7 @@ services:
     environment:
       # Same zone as the database. A container defaults to UTC, which moves due dates by a day.
       TZ: America/Lima
-      # No useSSL=false here: without TLS, MySQL 8 refuses a password login after each restart.
+      # No useSSL=false here: without TLS, MySQL refuses a password login after each restart.
       SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/sakila?serverTimezone=America/Lima
       SPRING_DATASOURCE_USERNAME: sakila
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set it in .env}
@@ -58,4 +60,4 @@ services:
       retries: 40
 
 volumes:
-  db-data:
+  db-data-9:

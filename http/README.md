@@ -23,7 +23,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"   # shell JAVA_HOME points at 11
 $env:JWT_SECRET = "<at least 32 bytes>"           # no default; app will not start without it
 ```
 
-Dev DB (MySQL 8.0 on `3312`) must be up and seeded, in this order:
+Dev DB (MySQL 9.7 on `3314`) must be up and seeded, in this order:
 `sakila-schema.sql` → `sakila-data.sql` → `auth-fixture.sql` → `reservation.sql`.
 
 > **Re-run `auth-fixture.sql` before using this suite.** It now seeds a `disabled`
@@ -46,7 +46,7 @@ Pick the environment when you run a file: `local` and `desktop` use the dev app 
 mvn clean verify
 ```
 
-Testcontainers pulls `mysql:8.0.46` and seeds it from `database-model/`.
+Testcontainers pulls `mysql:9.7.4.1` and seeds it from `database-model/`.
 Docker must be running. If this is red, do not bother with the `.http` files.
 
 ## 2. Start the app
@@ -158,8 +158,8 @@ on the day it changes.
 ## 6. Database drift
 
 `films.http` and `customers.http` log a WARNING (not a failure) when row counts drift
-from the stock dump of 1000 films and 599 customers. The dev DB on 3312 had no drift when
-last checked (2026-12-20). If the counts grow, find and remove the probes:
+from the stock dump of 1000 films and 599 customers. The dev DB on 3314 was loaded
+fresh on 2026-12-25. If the counts grow, find and remove the probes:
 
 ```sql
 -- probes from this suite

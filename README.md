@@ -12,11 +12,11 @@ REST API secured with JWT bearer tokens, authenticating against the Sakila `staf
 
 ## Database
 
-MySQL 8 is required: 5.7 quietly accepts writes that 8 rejects. The port and passwords below
-are examples.
+The app runs on MySQL 9.7 (LTS), the version the tests use. Do not go below 8: 5.7 quietly accepts
+writes that newer versions reject. The port and passwords below are examples.
 
 ```
-docker run --name sakila-db -p 3312:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e TZ='America/Lima' -d mysql:8.0 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
+docker run --name sakila-db -p 3314:3306 --restart on-failure -e MYSQL_DATABASE=sakila -e MYSQL_ROOT_PASSWORD=rootroot -e TZ='America/Lima' -d mysql:9.7.4.1 --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci --log_bin_trust_function_creators=1
 ```
 
 ```
@@ -127,7 +127,7 @@ The docs open without a login; the calls they describe still need a token. In Sw
 mvn clean verify
 ```
 
-Tests start a throwaway `mysql:8.0.46` container seeded from `database-model/`, so they
+Tests start a throwaway `mysql:9.7.4.1` container seeded from `database-model/`, so they
 never touch the local development database and cannot drift. Docker must be running; no
 other setup is required.
 

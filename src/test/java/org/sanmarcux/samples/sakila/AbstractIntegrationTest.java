@@ -22,12 +22,12 @@ import org.testcontainers.utility.MountableFile;
  */
 public abstract class AbstractIntegrationTest {
 
-    // Pinned to MySQL 8, the version the app requires. This is the one piece of the setup
+    // The same version as the dev server and compose.yaml. This is the one piece of the setup
     // that is NOT free to vary: 8.0.2 flipped explicit_defaults_for_timestamp from 0 to 1,
     // so a TIMESTAMP NOT NULL column that 5.7 quietly filled from CURRENT_TIMESTAMP now
     // rejects an explicit NULL. Running these tests on 5.7 hid exactly that bug. Credentials
     // and ports below are Testcontainers' own and deliberately arbitrary.
-    private static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.0.46")
+    private static final MySQLContainer MYSQL = new MySQLContainer("mysql:9.7.4.1")
             .withDatabaseName("sakila")
             // Same server flags and timezone as the docker line in CLAUDE.md. Connector/J
             // converts TIMESTAMP columns through the connection zone, so tests and local
