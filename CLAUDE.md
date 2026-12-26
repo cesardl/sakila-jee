@@ -30,10 +30,18 @@ docker run --name sakila-db -p 3314:3306 --restart on-failure -e MYSQL_DATABASE=
 
 Then load the scripts (below) and create the application account from the snippet at the top of
 `database-model/queries.sql`. The account is made there rather than through `MYSQL_USER`/
-`MYSQL_PASSWORD` because those env vars always attach a password, while the committed
-`application.properties` ships with an empty one — so the two would contradict each other.
-The snippet explains how to switch to a real password if you want one, including the
-`caching_sha2_password` / `allowPublicKeyRetrieval` wrinkle that comes with it.
+`MYSQL_PASSWORD` because those cannot add `REQUIRE SSL`, and only work on a new server.
+
+**The development password goes in `local.properties`** (project folder, gitignored), which
+`application.properties` imports; `SPRING_DATASOURCE_PASSWORD` overrides it. Never put it in a committed file.
+Without either, startup fails with `Access denied ... (using password: NO)`. Tests and Compose do not read that file.
+
+**Every connection to the database is encrypted**: `sslMode=REQUIRED` in the three JDBC URLs
+(`application.properties`, `compose.yaml`, `IntegrationTest`). The Compose and test servers also run with
+`--require_secure_transport=ON`. The dev server may be shared with other projects, so there only the
+`sakila` account has `REQUIRE SSL`.
+`REQUIRED` does not check the server's certificate; for a database outside this computer, such as RDS,
+use `VERIFY_IDENTITY` with its CA certificate.
 
 `TZ` is worth keeping in step with `serverTimezone` in the JDBC URL (`America/Lima` in both here).
 Connector/J converts `TIMESTAMP` columns through the connection zone, so a mismatch between the dev
@@ -57,8 +65,8 @@ the dev database. Settings come from environment variables and a gitignored `.en
   `IntegrationTest` and `compose.yaml`. An existing `db-data-9` volume will not pick it up.
 - **The database health check must use `-h 127.0.0.1`.** While the scripts load, MySQL already
   answers on its socket.
-- **Do not add `useSSL=false` to the JDBC URL there.** With a password, login then fails on a freshly
-  started server and works once MySQL has cached it, so it looks random.
+- **Never go back to `useSSL=false`.** The server refuses it, and without that flag a password login
+  fails on a freshly started server and works once MySQL has cached it, so it looks random.
 - **Keep the same `TZ` on both containers**, or due dates move by a day.
 - **Update with `docker compose build`, then `docker compose up -d --wait`.** `up -d --build` alone
   built the new image but kept the old container running (Docker Desktop, containerd image store).

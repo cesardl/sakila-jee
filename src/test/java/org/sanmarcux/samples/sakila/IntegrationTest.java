@@ -46,13 +46,15 @@ public @interface IntegrationTest {
                 // converts TIMESTAMP columns through the connection zone, so tests and local
                 // development have to agree or a timestamp bug only shows up in one of them.
                 // The schema creates stored functions and triggers, hence
-                // log_bin_trust_function_creators.
+                // log_bin_trust_function_creators. As in compose.yaml, the server refuses a
+                // connection without TLS, so no test passes over a plain one.
                 .withEnv("TZ", "America/Lima")
                 .withCommand(
                         "--character-set-server=utf8mb4",
                         "--collation-server=utf8mb4_unicode_ci",
-                        "--log_bin_trust_function_creators=1")
-                .withUrlParam("useSSL", "false")
+                        "--log_bin_trust_function_creators=1",
+                        "--require_secure_transport=ON")
+                .withUrlParam("sslMode", "REQUIRED")
                 .withUrlParam("serverTimezone", "America/Lima")
                 // The MySQL image runs /docker-entrypoint-initdb.d/*.sql in ALPHABETICAL order,
                 // and the natural filenames sort wrong (schema would run last). Hence prefixes.

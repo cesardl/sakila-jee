@@ -31,6 +31,10 @@
 # credentials live here; the public http-client.env.json is committed
 http-client.private.env.json
 
+### Local development ###
+# the password of the development database
+/local.properties
+
 ### Docker Compose ###
 # real secrets; the empty .env.example is committed
 .env
