@@ -1,21 +1,18 @@
 -- Creates the application account the committed application.properties expects. Run it as
 -- root once, after the schema/data/auth-fixture scripts.
 --
--- No password, because application.properties ships with an empty one. That is a local-dev
--- choice, not a recommendation: the container is a throwaway and its 3306 is only reachable
--- through the port you published. To use a real password instead, add IDENTIFIED BY before
--- REQUIRE and put the same value in spring.datasource.password.
+-- Choose a password (openssl rand -hex 24) and put the same value in local.properties, in the
+-- project folder:  spring.datasource.password=...
 --
 -- REQUIRE SSL makes the server refuse this account without encryption. The app always encrypts
--- (sslMode=REQUIRED in the JDBC URL). If other projects share the account, check theirs first.
+-- (sslMode=REQUIRED in the JDBC URL).
 --
 -- '%' rather than 'localhost' is required, not sloppiness: a connection from the host into
--- the container arrives from the Docker network gateway, so 'travis'@'localhost' never
+-- the container arrives from the Docker network gateway, so 'sakila'@'localhost' never
 -- matches. The published port is the boundary here.
 /*
-CREATE USER IF NOT EXISTS 'travis'@'%' REQUIRE SSL;
-GRANT ALL PRIVILEGES ON sakila.* TO 'travis'@'%';
-FLUSH PRIVILEGES;
+CREATE USER 'sakila'@'%' IDENTIFIED BY '<password>' REQUIRE SSL;
+GRANT ALL PRIVILEGES ON sakila.* TO 'sakila'@'%';
 */
 
 select actor0_.actor_id as actor_id1_0_0_, actor0_.first_name as first_na2_0_0_, actor0_.last_name as last_nam3_0_0_, actor0_.last_update as last_upd4_0_0_

@@ -39,7 +39,12 @@ Load the scripts from `database-model/` **in this order**:
 | 4 | `reservation.sql` | Adds the `reservation` table used to rent a DVD |
 
 Then create the application account with the snippet at the top of `database-model/queries.sql`.
-It has no password, to match `application.properties`.
+Choose its password there and put the same one in a file called `local.properties` in the project
+folder. Git ignores that file, and the app reads it when it starts:
+
+```properties
+spring.datasource.password=...
+```
 
 The app only connects over SSL (`sslMode=REQUIRED` in the JDBC URL). There is nothing to set up: MySQL
 creates its own certificate the first time it starts.

@@ -30,13 +30,16 @@ docker run --name sakila-db -p 3314:3306 --restart on-failure -e MYSQL_DATABASE=
 
 Then load the scripts (below) and create the application account from the snippet at the top of
 `database-model/queries.sql`. The account is made there rather than through `MYSQL_USER`/
-`MYSQL_PASSWORD` because those env vars always attach a password, while the committed
-`application.properties` ships with an empty one — so the two would contradict each other.
-The snippet explains how to switch to a real password if you want one.
+`MYSQL_PASSWORD` because those cannot add `REQUIRE SSL`, and only work on a new server.
+
+**The development password goes in `local.properties`** (project folder, gitignored), which
+`application.properties` imports; `SPRING_DATASOURCE_PASSWORD` overrides it. Never put it in a committed file.
+Without either, startup fails with `Access denied ... (using password: NO)`. Tests and Compose do not read that file.
 
 **Every connection to the database is encrypted**: `sslMode=REQUIRED` in the three JDBC URLs
 (`application.properties`, `compose.yaml`, `IntegrationTest`). The Compose and test servers also run with
-`--require_secure_transport=ON`. The dev server does not, because other projects may share it.
+`--require_secure_transport=ON`. The dev server may be shared with other projects, so there only the
+`sakila` account has `REQUIRE SSL`.
 `REQUIRED` does not check the server's certificate; for a database outside this computer, such as RDS,
 use `VERIFY_IDENTITY` with its CA certificate.
 
