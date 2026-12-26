@@ -3,16 +3,17 @@
 --
 -- No password, because application.properties ships with an empty one. That is a local-dev
 -- choice, not a recommendation: the container is a throwaway and its 3306 is only reachable
--- through the port you published. To use a real password instead, add IDENTIFIED BY here,
--- put the same value in spring.datasource.password, and add allowPublicKeyRetrieval=true to
--- the JDBC URL -- MySQL defaults to caching_sha2_password, which will not send credentials
--- over the plaintext connection that useSSL=false asks for.
+-- through the port you published. To use a real password instead, add IDENTIFIED BY before
+-- REQUIRE and put the same value in spring.datasource.password.
+--
+-- REQUIRE SSL makes the server refuse this account without encryption. The app always encrypts
+-- (sslMode=REQUIRED in the JDBC URL). If other projects share the account, check theirs first.
 --
 -- '%' rather than 'localhost' is required, not sloppiness: a connection from the host into
 -- the container arrives from the Docker network gateway, so 'travis'@'localhost' never
 -- matches. The published port is the boundary here.
 /*
-CREATE USER IF NOT EXISTS 'travis'@'%';
+CREATE USER IF NOT EXISTS 'travis'@'%' REQUIRE SSL;
 GRANT ALL PRIVILEGES ON sakila.* TO 'travis'@'%';
 FLUSH PRIVILEGES;
 */

@@ -9,6 +9,8 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --log_bin_trust_function_creators=1
+      # Refuse any network client that does not encrypt.
+      - --require_secure_transport=ON
     restart: unless-stopped
     environment:
       TZ: America/Lima
@@ -46,8 +48,9 @@ services:
     environment:
       # Same zone as the database. A container defaults to UTC, which moves due dates by a day.
       TZ: America/Lima
-      # No useSSL=false here: without TLS, MySQL refuses a password login after each restart.
-      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/sakila?serverTimezone=America/Lima
+      # REQUIRED encrypts but does not check whose certificate it is, which is enough on this private
+      # network. A database elsewhere, such as RDS, needs VERIFY_IDENTITY and its CA certificate.
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/sakila?sslMode=REQUIRED&serverTimezone=America/Lima
       SPRING_DATASOURCE_USERNAME: sakila
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?set it in .env}
       # "debug" sends every SQL statement to the monitor as well.

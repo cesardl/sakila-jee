@@ -41,6 +41,9 @@ Load the scripts from `database-model/` **in this order**:
 Then create the application account with the snippet at the top of `database-model/queries.sql`.
 It has no password, to match `application.properties`.
 
+The app only connects over SSL (`sslMode=REQUIRED` in the JDBC URL). There is nothing to set up: MySQL
+creates its own certificate the first time it starts.
+
 ## Running
 
 The JWT signing key is read from the environment and has no default, so the app will not
