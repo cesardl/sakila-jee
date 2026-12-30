@@ -15,7 +15,8 @@ public class ActorModelAssembler implements RepresentationModelAssembler<ActorDT
     @Override
     public EntityModel<ActorDTO> toModel(ActorDTO actor) {
         return EntityModel.of(actor,
-                linkTo(methodOn(ActorRestController.class).getActor(actor.getActorId())).withSelfRel(),
+                // Not methodOn(...).getActor(id, detail), which would add ?detail= to the link.
+                linkTo(ActorRestController.class).slash(actor.getActorId()).withSelfRel(),
                 linkTo(ActorRestController.class).withRel("actors"),
                 linkTo(methodOn(ActorRestController.class).listActorFilms(actor.getActorId())).withRel("films"));
     }

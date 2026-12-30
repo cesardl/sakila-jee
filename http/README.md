@@ -68,7 +68,7 @@ Order matters only in that each file logs in first. Any file can be run standalo
 | File | Requests | Writes to DB | What a green run proves |
 |---|---|---|---|
 | `auth.http` | 11 | no | the API is closed by default and signatures are verified |
-| `actors.http` | 15 | yes, self-cleaning | HAL links, pagination, relationships, full CRUD lifecycle |
+| `actors.http` | 20 | yes, self-cleaning | HAL links, pagination, relationships, films by category, full CRUD lifecycle |
 | `films.http` | 10 | no | HAL links, pagination, sorting, rejection cases |
 | `customers.http` | 10 | yes, self-cleaning | HAL links, pagination, CRUD lifecycle |
 | `films-write.http` | 3 | **yes, permanent** | film creation — see below |

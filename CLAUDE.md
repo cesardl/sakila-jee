@@ -129,6 +129,13 @@ Key conventions to preserve when touching this code:
   `LocalDateTime.now()`. It is the JVM's zone on purpose (see `SakilaApplication#clock`), so set
   the zone with `TZ`, not in code. `Instant.now()` has no zone and is fine.
 - **"Not found" is a per-entity exception + per-entity `@RestControllerAdvice`** (`XNotFoundException` / `XNotFoundAdvice`), not a single generic handler. `ResourceNotFoundException`/`OperationNotAllowedException` are the two generic exceptions used for cross-cutting cases (e.g. rejecting a payload that sets an ID on create).
+- **More fields, same endpoint: `?detail=simple|full`** (`Detail`). `simple` is the default and never
+  changes; `full` only adds fields, which are read-only in the DTO and left out when empty. See
+  `GET /actors/{id}`. Link to such an endpoint with `linkTo(Controller.class).slash(id)`: `methodOn` would
+  put `?detail=` in the link.
+- **A view is mapped as an `@Immutable` entity with its real key**, and its repository extends the bare
+  `Repository` with only the reads it needs. See `ActorInfo`, not the generated classes that use every
+  column as the key.
 - **JPA enum columns use an `AttributeConverter`**, not `@Enumerated` — see `Rating` + `RatingConverter` (maps enum ↔ the short DB code like `"PG-13"`) and `YearConverter`. Mirror this for new enum-backed columns.
 - Repositories are plain `JpaRepository` interfaces in `dao/`; custom queries (e.g. `FilmRepository.findAllByActor`) live there, not in the business layer.
 - **`last_update` is owned by the database, never by Java.** Every such column in Sakila is

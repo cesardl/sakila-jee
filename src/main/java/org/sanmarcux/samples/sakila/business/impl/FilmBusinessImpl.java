@@ -93,7 +93,7 @@ public class FilmBusinessImpl implements FilmBusiness {
 
         return CollectionModel.of(films,
                 linkTo(methodOn(ActorRestController.class).listActorFilms(actorId)).withSelfRel(),
-                linkTo(methodOn(ActorRestController.class).getActor(actorId)).withRel("actor"));
+                linkTo(ActorRestController.class).slash(actorId).withRel("actor"));
     }
 
     @Override

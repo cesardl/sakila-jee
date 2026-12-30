@@ -3,13 +3,16 @@ package org.sanmarcux.samples.sakila.business.impl;
 import org.modelmapper.ModelMapper;
 import org.sanmarcux.samples.sakila.business.ActorBusiness;
 import org.sanmarcux.samples.sakila.business.ActorModelAssembler;
+import org.sanmarcux.samples.sakila.business.FilmInfoParser;
 import org.sanmarcux.samples.sakila.business.FilmModelAssembler;
+import org.sanmarcux.samples.sakila.dao.ActorInfoRepository;
 import org.sanmarcux.samples.sakila.dao.ActorRepository;
 import org.sanmarcux.samples.sakila.dao.FilmActorRepository;
 import org.sanmarcux.samples.sakila.dao.model.Actor;
 import org.sanmarcux.samples.sakila.dao.model.FilmActor;
 import org.sanmarcux.samples.sakila.dao.model.FilmActorId;
 import org.sanmarcux.samples.sakila.dto.ActorDTO;
+import org.sanmarcux.samples.sakila.dto.Detail;
 import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.sanmarcux.samples.sakila.exceptions.ActorNotFoundException;
 import org.sanmarcux.samples.sakila.exceptions.OperationNotAllowedException;
@@ -30,6 +33,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ActorBusinessImpl implements ActorBusiness {
 
     private final ActorRepository actorRepository;
+    private final ActorInfoRepository actorInfoRepository;
     private final FilmActorRepository filmActorRepository;
     private final ActorModelAssembler assembler;
     private final FilmModelAssembler filmAssembler;
@@ -40,12 +44,14 @@ public class ActorBusinessImpl implements ActorBusiness {
     // and CGLIB cannot subclass a type whose only constructor is private.
     @Autowired
     public ActorBusinessImpl(ActorRepository actorRepository,
+                              ActorInfoRepository actorInfoRepository,
                               FilmActorRepository filmActorRepository,
                               ActorModelAssembler assembler,
                               FilmModelAssembler filmAssembler,
                               PagedResourcesAssembler<Actor> pagedAssembler,
                               ModelMapper modelMapper) {
         this.actorRepository = actorRepository;
+        this.actorInfoRepository = actorInfoRepository;
         this.filmActorRepository = filmActorRepository;
         this.assembler = assembler;
         this.filmAssembler = filmAssembler;
@@ -91,10 +97,17 @@ public class ActorBusinessImpl implements ActorBusiness {
     }
 
     @Override
-    public EntityModel<ActorDTO> get(final Integer actorId) {
-        return actorRepository.findById(actorId)
-                .map(this::toModel)
+    public EntityModel<ActorDTO> get(final Integer actorId, final Detail detail) {
+        ActorDTO actor = actorRepository.findById(actorId)
+                .map(found -> modelMapper.map(found, ActorDTO.class))
                 .orElseThrow(() -> new ActorNotFoundException(actorId));
+
+        if (detail == Detail.FULL) {
+            actorInfoRepository.findById(actorId)
+                    .ifPresent(info -> actor.setFilmsByCategory(FilmInfoParser.parse(info.getFilmInfo())));
+        }
+
+        return assembler.toModel(actor);
     }
 
     @Override
