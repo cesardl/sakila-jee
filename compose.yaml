@@ -42,9 +42,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # This computer only. Other devices come in over HTTPS, through the Nginx gateway kept outside
+    # this repository.
     ports:
-      - "8281:8181"
-      - "8283:8182"
+      - "127.0.0.1:8281:8181"
+      - "127.0.0.1:8283:8182"
     environment:
       # Same zone as the database. A container defaults to UTC, which moves due dates by a day.
       TZ: America/Lima
@@ -58,6 +60,9 @@ services:
       SPRING_APPLICATION_NAME: sakila-prod
       MANAGEMENT_OPENTELEMETRY_OTLP_ENDPOINT: http://monitor:4318
       MANAGEMENT_SERVER_ADDRESS: 0.0.0.0
+      # Believe the gateway when it says the request came over HTTPS. Without it the links start with
+      # http://, and Swagger UI's requests are refused as coming from another site (403).
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       JWT_SECRET: ${JWT_SECRET:?set it in .env}
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8182/actuator/health"]
@@ -71,7 +76,8 @@ services:
     image: grafana/otel-lgtm:0.44.0
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      # This computer only: Grafana has no login. Other devices use the gateway, as for the API.
+      - "127.0.0.1:3000:3000"
       # Only for the development app, which runs outside Docker on this computer.
       - "127.0.0.1:4318:4318"
     environment:

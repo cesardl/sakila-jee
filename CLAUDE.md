@@ -70,6 +70,12 @@ the dev database. Settings come from environment variables and a gitignored `.en
 - **Keep the same `TZ` on both containers**, or due dates move by a day.
 - **Update with `docker compose build`, then `docker compose up -d --wait`.** `up -d --build` alone
   built the new image but kept the old container running (Docker Desktop, containerd image store).
+- **Ports are published on `127.0.0.1` only** (API, actuator and Grafana, which has no login). Other
+  devices use `https://sakila.lab.cesardl.dev` and `https://sakila-monitor.lab.cesardl.dev`, through the
+  Nginx gateway kept outside this repository. Never drop the `127.0.0.1:`.
+- **Keep `SERVER_FORWARD_HEADERS_STRATEGY: native`.** Without it the HAL links start with `http://`, and
+  Swagger UI's login gets a 403, because its origin looks like another site. It is set in `compose.yaml`
+  only: the dev app has no proxy in front.
 - The actuator is published without authentication. That is fine while only `/health` is exposed.
 
 ## Common commands
@@ -123,12 +129,6 @@ Key conventions to preserve when touching this code:
   - the controller's `Pageable` carries `@SortDefault("<id>")`, because paging without an ORDER BY may repeat or skip rows.
   - `GET /actors/{id}/films` is an unpaged `CollectionModel` on purpose: one actor has a few dozen films at most.
 - **Responses are HAL** (`application/hal+json`): rows in `_embedded.<rel>`, totals in `page`. An empty page is a 200 without `_embedded`, not a 204. `POST` returns 201, `Location` and the created item.
-- **Writes that can be retried answer 201 the first time and 200 after** (`Saved<T>`), with the same body. Actions on a known resource are `PUT` (`/reservations/{id}/rental`, `/rentals/{id}/return`).
-- **Entity ↔ DTO mapping goes through the shared `ModelMapper` bean** (configured in `SakilaApplication` with `STRICT` matching + skip-null), injected into business impls — don't hand-roll mapping code.
-- **Read dates and times from the injected `Clock` bean**, never a bare `LocalDate.now()` or
-  `LocalDateTime.now()`. It is the JVM's zone on purpose (see `SakilaApplication#clock`), so set
-  the zone with `TZ`, not in code. `Instant.now()` has no zone and is fine.
-- **"Not found" is a per-entity exception + per-entity `@RestControllerAdvice`** (`XNotFoundException` / `XNotFoundAdvice`), not a single generic handler. `ResourceNotFoundException`/`OperationNotAllowedException` are the two generic exceptions used for cross-cutting cases (e.g. rejecting a payload that sets an ID on create).
 - **More fields, same endpoint: `?detail=simple|full`** (`Detail`). `simple` is the default and never
   changes; `full` only adds fields, which are read-only in the DTO and left out when empty. See
   `GET /actors/{id}`. Link to such an endpoint with `linkTo(Controller.class).slash(id)`: `methodOn` would
@@ -136,6 +136,12 @@ Key conventions to preserve when touching this code:
 - **A view is mapped as an `@Immutable` entity with its real key**, and its repository extends the bare
   `Repository` with only the reads it needs. See `ActorInfo`, not the generated classes that use every
   column as the key.
+- **Writes that can be retried answer 201 the first time and 200 after** (`Saved<T>`), with the same body. Actions on a known resource are `PUT` (`/reservations/{id}/rental`, `/rentals/{id}/return`).
+- **Entity ↔ DTO mapping goes through the shared `ModelMapper` bean** (configured in `SakilaApplication` with `STRICT` matching + skip-null), injected into business impls — don't hand-roll mapping code.
+- **Read dates and times from the injected `Clock` bean**, never a bare `LocalDate.now()` or
+  `LocalDateTime.now()`. It is the JVM's zone on purpose (see `SakilaApplication#clock`), so set
+  the zone with `TZ`, not in code. `Instant.now()` has no zone and is fine.
+- **"Not found" is a per-entity exception + per-entity `@RestControllerAdvice`** (`XNotFoundException` / `XNotFoundAdvice`), not a single generic handler. `ResourceNotFoundException`/`OperationNotAllowedException` are the two generic exceptions used for cross-cutting cases (e.g. rejecting a payload that sets an ID on create).
 - **JPA enum columns use an `AttributeConverter`**, not `@Enumerated` — see `Rating` + `RatingConverter` (maps enum ↔ the short DB code like `"PG-13"`) and `YearConverter`. Mirror this for new enum-backed columns.
 - Repositories are plain `JpaRepository` interfaces in `dao/`; custom queries (e.g. `FilmRepository.findAllByActor`) live there, not in the business layer.
 - **`last_update` is owned by the database, never by Java.** Every such column in Sakila is
