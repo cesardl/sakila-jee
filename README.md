@@ -80,8 +80,18 @@ docker compose build
 docker compose up -d --wait
 ```
 
-API on `8281`, actuator health on `8283`. The database has no published port, so only the API
-can reach it. To run a query yourself:
+API on `8281`, actuator health on `8283` and Grafana on `3000`, all three open to this computer only.
+Other devices use HTTPS, through an Nginx gateway kept outside this repository:
+
+| | Address |
+|---|---|
+| API and Swagger UI | `https://sakila.lab.cesardl.dev` |
+| Grafana | `https://sakila-monitor.lab.cesardl.dev` |
+
+Both names only work inside a private Tailscale network. Any other proxy works too, as long as it sends
+`Host` and `X-Forwarded-Proto`.
+
+The database has no published port, so only the API can reach it. To run a query yourself:
 
 ```bash
 docker compose exec db mysql -usakila -p sakila
@@ -91,7 +101,7 @@ docker compose exec db mysql -usakila -p sakila
 and the next start loads the sample database again. The scripts in `database-model/` and the
 database passwords in `.env` are only read on that first load.
 
-It is "prod-like", not production: no HTTPS, no backups, and it keeps the fixture logins below.
+It is "prod-like", not production: no backups, and it keeps the fixture logins below.
 
 ### Authenticating
 
@@ -160,7 +170,7 @@ and the trace id.
 The dev app logs every SQL statement. For the "prod" stack, set `LOGGING_LEVEL_SQL` to `debug` in
 `compose.yaml`.
 
-Anyone who can reach port 3000 can read the logs, so keep it inside your own network.
+Anyone who can open Grafana can read the logs, which is why port 3000 is open to this computer only.
 
 ## Tests
 

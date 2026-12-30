@@ -35,8 +35,15 @@ Credentials live in `http-client.private.env.json`, which is gitignored. If it i
 missing, copy the shape from `http-client.env.json` and add `username`/`password`.
 
 Pick the environment when you run a file: `local` and `desktop` use the dev app and dev DB, and
-`prod` uses the Docker Compose stack on `8281`, which has its own database. `prod` needs its own
-`password` entry in the private file.
+`prod` uses the Docker Compose stack at `https://sakila.lab.cesardl.dev`, which has its own database.
+That name only works on devices in the same Tailscale network. `prod` needs its own `password` entry in
+the private file.
+
+Without IntelliJ, JetBrains' own image runs the same files and exits with an error if a check fails:
+
+```powershell
+docker run --rm -v "${PWD}/http:/workdir" jetbrains/intellij-http-client -e prod -v http-client.env.json -p http-client.private.env.json -D auth.http actors.http
+```
 
 ---
 
@@ -68,7 +75,7 @@ Order matters only in that each file logs in first. Any file can be run standalo
 | File | Requests | Writes to DB | What a green run proves |
 |---|---|---|---|
 | `auth.http` | 11 | no | the API is closed by default and signatures are verified |
-| `actors.http` | 15 | yes, self-cleaning | HAL links, pagination, relationships, full CRUD lifecycle |
+| `actors.http` | 20 | yes, self-cleaning | HAL links, pagination, relationships, films by category, full CRUD lifecycle |
 | `films.http` | 10 | no | HAL links, pagination, sorting, rejection cases |
 | `customers.http` | 10 | yes, self-cleaning | HAL links, pagination, CRUD lifecycle |
 | `films-write.http` | 3 | **yes, permanent** | film creation — see below |

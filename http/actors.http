@@ -51,6 +51,69 @@ Authorization: Bearer {{auth_token}}
     });
 %}
 
+### The same actor, asking for the default detail: no films, as before "detail" existed.
+GET {{host}}/api/v1/actors/1?detail=simple
+Authorization: Bearer {{auth_token}}
+
+> {%
+    // IntelliJ returns response.body parsed on some versions and raw on others.
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("simple adds nothing", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(body.actorId === 1, "wrong actor returned");
+        client.assert(body.filmsByCategory === undefined, "simple must not carry the films");
+    });
+%}
+
+### Single actor with the films by category, from the view actor_info.
+GET {{host}}/api/v1/actors/1?detail=full
+Authorization: Bearer {{auth_token}}
+
+> {%
+    // IntelliJ returns response.body parsed on some versions and raw on others.
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("13 categories, Horror with its three films", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(body.firstName === "PENELOPE", "full must keep the simple fields");
+        client.assert(body.filmsByCategory.length === 13,
+            "expected 13 categories, got " + body.filmsByCategory.length);
+        var horror = body.filmsByCategory.filter(function (c) { return c.category === "Horror"; })[0];
+        client.assert(horror.titles.join() === "ELEPHANT TROJAN,LADY STAGE,RULES HUMAN",
+            "unexpected Horror films: " + horror.titles.join());
+        client.assert(body._links.self.href.endsWith("/actors/1"), "self must not depend on detail");
+    });
+
+    // The next request but one compares this with the actor's film list.
+    var titles = 0;
+    body.filmsByCategory.forEach(function (c) { titles += c.titles.length; });
+    client.global.set("actor_1_titles", String(titles));
+%}
+
+### Any other detail -> 400.
+GET {{host}}/api/v1/actors/1?detail=everything
+Authorization: Bearer {{auth_token}}
+
+> {%
+    client.test("400 for an unknown detail", function () {
+        client.assert(response.status === 400, "expected 400, got " + response.status);
+    });
+%}
+
+### Both lists of actor 1's films agree. MySQL cuts a long view text without an error,
+# and this is what would show it.
+GET {{host}}/api/v1/actors/1/films
+Authorization: Bearer {{auth_token}}
+
+> {%
+    // IntelliJ returns response.body parsed on some versions and raw on others.
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("as many films as titles by category", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(String(body._embedded.films.length) === client.global.get("actor_1_titles"),
+            body._embedded.films.length + " films, but " + client.global.get("actor_1_titles") + " titles by category");
+    });
+%}
+
 ### Unknown actor -> 404.
 GET {{host}}/api/v1/actors/999999
 Authorization: Bearer {{auth_token}}
@@ -134,6 +197,20 @@ Authorization: Bearer {{auth_token}}
     client.test("the created actor is readable", function () {
         client.assert(response.status === 200, "expected 200, got " + response.status);
         client.assert(body.firstName === "HTTPCLIENT", "wrong row at the Location URL");
+    });
+%}
+
+### A new actor has no films: full detail is a 200 without categories.
+GET {{new_actor_url}}?detail=full
+Authorization: Bearer {{auth_token}}
+
+> {%
+    // IntelliJ returns response.body parsed on some versions and raw on others.
+    var body = typeof response.body === "string" ? JSON.parse(response.body) : response.body;
+    client.test("200 without categories", function () {
+        client.assert(response.status === 200, "expected 200, got " + response.status);
+        client.assert(body.firstName === "HTTPCLIENT", "wrong row at the Location URL");
+        client.assert(body.filmsByCategory === undefined, "a new actor cannot have films");
     });
 %}
 

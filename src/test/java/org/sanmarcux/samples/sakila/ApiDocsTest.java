@@ -94,6 +94,15 @@ class ApiDocsTest {
     }
 
     @Test
+    void detailShowsTheTwoValuesItAccepts() throws Exception {
+        String detail = "$.paths['/api/v1/actors/{actorId}'].get.parameters[?(@.name == 'detail')].schema";
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(jsonPath(detail + ".enum[*]", contains("simple", "full")))
+                .andExpect(jsonPath(detail + ".default", contains("simple")))
+                .andExpect(jsonPath("$.components.schemas.ActorDTO.properties.filmsByCategory.readOnly", is(true)));
+    }
+
+    @Test
     void pagingShowsAsSeparateFieldsAndTagsFollowTheRentalFlow() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(jsonPath("$.paths['/api/v1/films'].get.parameters[*].name",

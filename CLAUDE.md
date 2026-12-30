@@ -70,6 +70,12 @@ the dev database. Settings come from environment variables and a gitignored `.en
 - **Keep the same `TZ` on both containers**, or due dates move by a day.
 - **Update with `docker compose build`, then `docker compose up -d --wait`.** `up -d --build` alone
   built the new image but kept the old container running (Docker Desktop, containerd image store).
+- **Ports are published on `127.0.0.1` only** (API, actuator and Grafana, which has no login). Other
+  devices use `https://sakila.lab.cesardl.dev` and `https://sakila-monitor.lab.cesardl.dev`, through the
+  Nginx gateway kept outside this repository. Never drop the `127.0.0.1:`.
+- **Keep `SERVER_FORWARD_HEADERS_STRATEGY: native`.** Without it the HAL links start with `http://`, and
+  Swagger UI's login gets a 403, because its origin looks like another site. It is set in `compose.yaml`
+  only: the dev app has no proxy in front.
 - The actuator is published without authentication. That is fine while only `/health` is exposed.
 
 ## Common commands
@@ -123,6 +129,13 @@ Key conventions to preserve when touching this code:
   - the controller's `Pageable` carries `@SortDefault("<id>")`, because paging without an ORDER BY may repeat or skip rows.
   - `GET /actors/{id}/films` is an unpaged `CollectionModel` on purpose: one actor has a few dozen films at most.
 - **Responses are HAL** (`application/hal+json`): rows in `_embedded.<rel>`, totals in `page`. An empty page is a 200 without `_embedded`, not a 204. `POST` returns 201, `Location` and the created item.
+- **More fields, same endpoint: `?detail=simple|full`** (`Detail`). `simple` is the default and never
+  changes; `full` only adds fields, which are read-only in the DTO and left out when empty. See
+  `GET /actors/{id}`. Link to such an endpoint with `linkTo(Controller.class).slash(id)`: `methodOn` would
+  put `?detail=` in the link.
+- **A view is mapped as an `@Immutable` entity with its real key**, and its repository extends the bare
+  `Repository` with only the reads it needs. See `ActorInfo`, not the generated classes that use every
+  column as the key.
 - **Writes that can be retried answer 201 the first time and 200 after** (`Saved<T>`), with the same body. Actions on a known resource are `PUT` (`/reservations/{id}/rental`, `/rentals/{id}/return`).
 - **Entity ↔ DTO mapping goes through the shared `ModelMapper` bean** (configured in `SakilaApplication` with `STRICT` matching + skip-null), injected into business impls — don't hand-roll mapping code.
 - **Read dates and times from the injected `Clock` bean**, never a bare `LocalDate.now()` or

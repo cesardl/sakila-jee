@@ -1,5 +1,6 @@
 package org.sanmarcux.samples.sakila.controller;
 
+import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.sanmarcux.samples.sakila.IntegrationTest;
 import org.sanmarcux.samples.sakila.dto.ActorDTO;
@@ -11,6 +12,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
+
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -62,6 +66,56 @@ class ActorRestControllerTest {
     void actorNotFound() throws Exception {
         mockMvc.perform(get("/api/v1/actors/1002"))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/v1/actors/1002?detail=full"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void fullDetailAddsTheFilmsByCategory() throws Exception {
+        mockMvc.perform(get("/api/v1/actors/1?detail=full"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaTypes.HAL_JSON))
+                .andExpect(jsonPath("$.firstName", is("PENELOPE")))
+                .andExpect(jsonPath("$.filmsByCategory", hasSize(13)))
+                .andExpect(jsonPath("$.filmsByCategory[0].category", is("Animation")))
+                .andExpect(jsonPath("$.filmsByCategory[?(@.category == 'Horror')].titles[*]",
+                        contains("ELEPHANT TROJAN", "LADY STAGE", "RULES HUMAN")))
+                // The same resource whatever the detail, so the same address.
+                .andExpect(jsonPath("$._links.self.href", endsWith("/api/v1/actors/1")));
+    }
+
+    @Test
+    void simpleDetailIsTheDefaultAndAddsNothing() throws Exception {
+        String byDefault = mockMvc.perform(get("/api/v1/actors/1"))
+                .andExpect(jsonPath("$.keys()",
+                        containsInAnyOrder("actorId", "firstName", "lastName", "_links")))
+                .andReturn().getResponse().getContentAsString();
+
+        mockMvc.perform(get("/api/v1/actors/1?detail=simple"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(byDefault));
+    }
+
+    @Test
+    void anyOtherDetailIsRejected() throws Exception {
+        mockMvc.perform(get("/api/v1/actors/1?detail=everything")).andExpect(status().isBadRequest());
+    }
+
+    /**
+     * MySQL cuts the view's text at 1,024 characters without an error. Actor 107 has the longest.
+     */
+    @Test
+    void fullDetailHasEveryFilmOfTheActorWithTheLongestText() throws Exception {
+        String full = mockMvc.perform(get("/api/v1/actors/107?detail=full"))
+                .andReturn().getResponse().getContentAsString();
+        String films = mockMvc.perform(get("/api/v1/actors/107/films"))
+                .andReturn().getResponse().getContentAsString();
+
+        List<String> titles = JsonPath.read(full, "$.filmsByCategory[*].titles[*]");
+        List<String> expected = JsonPath.read(films, "$._embedded.films[*].title");
+
+        assertThat(expected, hasSize(42));
+        assertThat(titles, containsInAnyOrder(expected.toArray()));
     }
 
     /**
@@ -89,6 +143,12 @@ class ActorRestControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName", is("CREATED")))
                 .andExpect(jsonPath("$.lastName", is("BYTEST")));
+
+        // No films yet, so no categories.
+        this.mockMvc.perform(get(location + "?detail=full"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.firstName", is("CREATED")))
+                .andExpect(jsonPath("$.filmsByCategory").doesNotExist());
 
         this.mockMvc.perform(delete(location)).andExpect(status().isNoContent());
     }
@@ -162,7 +222,8 @@ class ActorRestControllerTest {
 
         this.mockMvc.perform(patch(location)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"firstName\":\"PATCHED\"}"))
+                        // filmsByCategory is read-only: sent back, it is ignored.
+                        .content("{\"firstName\":\"PATCHED\",\"filmsByCategory\":[{\"category\":\"Horror\",\"titles\":[]}]}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.firstName", is("PATCHED")))
                 .andExpect(jsonPath("$._links.self.href", is(location)))

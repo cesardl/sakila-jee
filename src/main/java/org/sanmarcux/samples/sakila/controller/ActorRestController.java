@@ -1,6 +1,7 @@
 package org.sanmarcux.samples.sakila.controller;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -8,6 +9,7 @@ import jakarta.validation.Valid;
 import org.sanmarcux.samples.sakila.business.ActorBusiness;
 import org.sanmarcux.samples.sakila.business.FilmBusiness;
 import org.sanmarcux.samples.sakila.dto.ActorDTO;
+import org.sanmarcux.samples.sakila.dto.Detail;
 import org.sanmarcux.samples.sakila.dto.FilmDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -82,15 +84,21 @@ public class ActorRestController {
      * Read an actor by id from the database.
      *
      * @param actorId actor resource id
+     * @param detail  {@code full} adds the actor's films by category
      * @return an actor
      */
-    @Operation(summary = "Get an actor")
+    @Operation(summary = "Get an actor",
+            description = "detail=full adds filmsByCategory. A film without a category is not in it; "
+                    + "the actor's films link lists them all.")
     @ApiResponse(responseCode = "200", description = "The actor")
+    @ApiResponse(responseCode = "400", description = "detail is not simple or full", content = @Content)
     @ApiResponse(responseCode = "404", description = "Unknown actor", content = @Content)
     @GetMapping("/{actorId}")
-    public EntityModel<ActorDTO> getActor(@PathVariable Integer actorId) {
+    public EntityModel<ActorDTO> getActor(@PathVariable final Integer actorId,
+                                          @Parameter(description = "full adds the films by category")
+                                          @RequestParam(defaultValue = "simple") final Detail detail) {
         LOG.info("Invoking Rest Service getActor");
-        return actorBusiness.get(actorId);
+        return actorBusiness.get(actorId, detail);
     }
 
     /**
